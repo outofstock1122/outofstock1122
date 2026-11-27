@@ -113,7 +113,13 @@ class ParserViewModel @Inject constructor(
     val shade = MutableStateFlow<List<PaymentNotificationListener.ShadeItem>?>(null)
     val listenerStatus = MutableStateFlow("")
 
+    val lastError = MutableStateFlow<String?>(null)
     fun refreshStatus() {
+        viewModelScope.launch {
+            lastError.value = settings.get(PaymentNotificationListener.KEY_LAST_ERROR)?.split('|', limit = 3)?.takeIf { it.size == 3 }?.let {
+                tr("Last processing error: %1\$s · %2\$s · %3\$s", settings.current().regional.formatDateTime(it[0].toLongOrNull() ?: 0), it[1], it[2])
+            }
+        }
         listenerStatus.value = when {
             !PaymentNotificationListener.isEnabled(ctx) -> tr("Notification access is off")
             PaymentNotificationListener.instance == null -> tr("Access is on, but the listener is not connected — tap Reconnect")
@@ -192,6 +198,8 @@ private fun ShadeCheck(vm: ParserViewModel, nav: NavHostController) {
         item {
             SectionCard {
                 Text(status, style = MaterialTheme.typography.titleSmall)
+                val err by vm.lastError.collectAsStateWithLifecycle()
+                err?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = FinanceTheme.colors.danger) }
                 Text(tr("Leave your bank notifications in the notification shade and tap the button: you will see exactly what MyFinance does with each one. Payments found are recorded."), style = MaterialTheme.typography.bodySmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { vm.checkShade() }) { Text(tr("Check notifications in the shade")) }

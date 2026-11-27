@@ -83,8 +83,29 @@ class PaymentNotificationListener : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName == packageName) return
-        if (sbn.packageName !in monitored) return // unrelated apps: content never read
-        scope.launch { handle(sbn) }
+        if (sbn.packageName !in monitored) {
+            // Content is never read; only the app identity is checked to suggest enabling banking apps.
+            scope.launch { noteUnmonitored(sbn.packageName) }
+            return
+        }
+        scope.launch {
+            try { handle(sbn) } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                settings.put(KEY_LAST_ERROR, "${System.currentTimeMillis()}|${sbn.packageName}|${e.javaClass.simpleName}: ${e.message?.take(200)}")
+            }
+        }
+    }
+
+    private val bankHints = listOf("bank", "банк", "բանկ", "ameria", "acba", "ardshin", "ineco", "evoca", "idbank", "converse", "unibank",
+        "ararat", "vtb", "fastbank", "byblos", "armswiss", "artsakh", "mellat", "idram", "telcell", "easypay", "wallet", "pay")
+
+    private suspend fun noteUnmonitored(pkg: String) {
+        val label = runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
+        if (bankHints.none { pkg.contains(it, true) || label.contains(it, true) }) return
+        if (db.sources().get(pkg)?.enabled == false && db.sources().get(pkg) != null) return // user explicitly turned it off
+        val current = settings.get(KEY_UNMONITORED_BANKS).orEmpty().split('\n').filter { it.isNotBlank() }
+        if (current.any { it.startsWith("$pkg|") }) return
+        settings.put(KEY_UNMONITORED_BANKS, (current + "$pkg|$label").takeLast(10).joinToString("\n"))
     }
 
     private fun toInput(sbn: StatusBarNotification): NotificationInput? {
@@ -146,6 +167,8 @@ class PaymentNotificationListener : NotificationListenerService() {
 
     companion object {
         @Volatile var instance: PaymentNotificationListener? = null
+        const val KEY_UNMONITORED_BANKS = "listener.unmonitoredBanks"
+        const val KEY_LAST_ERROR = "listener.lastError"
 
         fun requestReconnect(ctx: Context) {
             runCatching { NotificationListenerService.requestRebind(ComponentName(ctx, PaymentNotificationListener::class.java)) }

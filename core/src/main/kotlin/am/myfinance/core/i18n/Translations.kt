@@ -799,6 +799,10 @@ object Translations {
         "AI: on-device Gemini Nano" to "ԱԲ՝ սարքի Gemini Nano",
         "AI: cloud Gemini" to "ԱԲ՝ ամպային Gemini",
         "AI is off — answers come from built-in queries" to "ԱԲ-ն անջատված է — պատասխանները ներկառուցված հարցումներից են",
+        "%1\$s is now monitored" to "%1\$s-ն այժմ վերահսկվում է",
+        "Banking apps found" to "Գտնված բանկային հավելվածներ",
+        "%1\$s sends notifications but is not monitored — tap to enable" to "%1\$s-ն ծանուցումներ է ուղարկում, բայց չի վերահսկվում — սեղմեք՝ միացնելու",
+        "Last processing error: %1\$s · %2\$s · %3\$s" to "Մշակման վերջին սխալը՝ %1\$s · %2\$s · %3\$s",
     )
     val ru: Map<String, String> = hashMapOf(
         "  AI wording · numbers verified against your data" to "Формулировка ИИ · цифры сверены с вашими данными",
@@ -1597,5 +1601,9 @@ object Translations {
         "AI: on-device Gemini Nano" to "ИИ: Gemini Nano на устройстве",
         "AI: cloud Gemini" to "ИИ: облачный Gemini",
         "AI is off — answers come from built-in queries" to "ИИ выключен — ответы из встроенных запросов",
+        "%1\$s is now monitored" to "%1\$s теперь отслеживается",
+        "Banking apps found" to "Найдены банковские приложения",
+        "%1\$s sends notifications but is not monitored — tap to enable" to "%1\$s присылает уведомления, но не отслеживается — нажмите, чтобы включить",
+        "Last processing error: %1\$s · %2\$s · %3\$s" to "Последняя ошибка обработки: %1\$s · %2\$s · %3\$s",
     )
 }

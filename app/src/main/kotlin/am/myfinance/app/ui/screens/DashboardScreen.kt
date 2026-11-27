@@ -114,7 +114,18 @@ class BadgeViewModel @Inject constructor(quality: DataQualityRepository) : BaseV
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
     private val stats: StatsRepository, budgets: BudgetRepository, quality: DataQualityRepository, query: TransactionQueryRepository,
+    private val settings: am.myfinance.data.repo.SettingsRepository, private val ref: am.myfinance.data.repo.ReferenceRepository,
 ) : BaseViewModel() {
+    /** Banking apps that post notifications but aren't monitored (package|label). */
+    val unmonitoredBanks: StateFlow<List<Pair<String, String>>> = settings.preferences.mapLatest {
+        settings.get(PaymentNotificationListener.KEY_UNMONITORED_BANKS).orEmpty().split('\n').filter { it.contains('|') }.map { it.substringBefore('|') to it.substringAfter('|') }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun enableBank(pkg: String, label: String) = act(tr("%1\$s is now monitored", label)) {
+        ref.saveSource(am.myfinance.data.db.NotificationSourceEntity(pkg, label, true, am.myfinance.notifications.MessagingSources.isMessagingApp(pkg), "", System.currentTimeMillis(), null))
+        val rest = unmonitoredBanks.value.filter { it.first != pkg }.joinToString("\n") { "${it.first}|${it.second}" }
+        settings.put(PaymentNotificationListener.KEY_UNMONITORED_BANKS, rest)
+    }
     val preset = MutableStateFlow(PeriodPreset.CURRENT_MONTH)
     val custom = MutableStateFlow<DateRange?>(null)
     val dashboard: StateFlow<Dashboard?> = stats.dashboard(budgets).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
@@ -138,6 +149,7 @@ fun DashboardScreen(nav: NavHostController, vm: DashboardViewModel = hiltViewMod
     val preset by vm.preset.collectAsStateWithLifecycle()
     val custom by vm.custom.collectAsStateWithLifecycle()
     val listener by vm.listenerEnabled.collectAsStateWithLifecycle()
+    val banks by vm.unmonitoredBanks.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.listenerEnabled.value = PaymentNotificationListener.isEnabled(ctx) }
     val cur = currency()
     val rs = LocalRegional.current
@@ -172,6 +184,12 @@ fun DashboardScreen(nav: NavHostController, vm: DashboardViewModel = hiltViewMod
                     if (qc != null && qc.uncategorized > 0) add(Triple(Icons.Filled.HelpOutline, "${stringResource(R.string.uncategorized)}: ${qc.uncategorized}", primary to "transactions?filter=uncategorized"))
                     val other = if (qc == null) 0 else qc.total - qc.uncategorized - qc.possibleDuplicates
                     if (other > 0) add(Triple(Icons.Filled.ReportProblem, "${stringResource(R.string.data_quality)}: ${other}", dupColor to "quality"))
+                }
+                if (banks.isNotEmpty()) ListGroup(Modifier.padding(bottom = 12.dp), title = tr("Banking apps found")) {
+                    banks.forEachIndexed { i, (pkg, label) ->
+                        if (i > 0) RowDivider(56)
+                        AlertRow(Icons.Filled.AccountBalance, tr("%1\$s sends notifications but is not monitored — tap to enable", label), FinanceTheme.colors.danger) { vm.enableBank(pkg, label) }
+                    }
                 }
                 if (rows.isNotEmpty()) ListGroup(title = tr("Needs attention")) {
                     rows.forEachIndexed { i, (icon, text, target) ->
