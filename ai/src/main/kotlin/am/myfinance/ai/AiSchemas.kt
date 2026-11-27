@@ -123,6 +123,12 @@ class ResponseValidator(
     }
 
     companion object {
-        fun stripFences(t: String) = t.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
+        /** Removes Markdown fences and any prose around the JSON object (small on-device models often add some). */
+        fun stripFences(t: String): String {
+            val s = t.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
+            if (s.startsWith("{") || s.startsWith("[")) return s
+            val a = s.indexOf('{'); val b = s.lastIndexOf('}')
+            return if (a >= 0 && b > a) s.substring(a, b + 1) else s
+        }
     }
 }

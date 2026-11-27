@@ -44,7 +44,7 @@ object AppModule {
             settings = { runBlocking { settings.current().ai } },
             apiKeyProvider = { secrets.get(SecretStore.GEMINI_API_KEY) },
         )
-        return AiGateway(store, cloud, onDevice, zone = ZoneId.of("Asia/Yerevan"))
+        return AiGateway(store, am.myfinance.app.service.LoggingLlmClient(cloud), am.myfinance.app.service.LoggingLlmClient(onDevice), zone = ZoneId.of("Asia/Yerevan"))
     }
 }
 

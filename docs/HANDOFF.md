@@ -1,6 +1,6 @@
 # Handoff — continuing MyFinance in a new session
 
-## State (v1.1.9, versionCode 13)
+## State (v1.1.10, versionCode 14)
 - Branch `claude/brave-newton-cyp9vz`. All tests pass (`./gradlew test`), debug + signed release APKs build.
 - Read first: README.md, docs/TECHNICAL.md, docs/FINANCIAL_RULES.md, docs/ACCEPTANCE.md, docs/DEVELOPMENT_LOG.md.
 - User: Galaxy S26 Ultra, One UI, Armenia (AMD, Asia/Yerevan). Speaks Russian; wants Armenian UI fully localized.
@@ -37,6 +37,11 @@ If it regresses: ask for Settings → Parser diagnostics → Check → "Check no
 ## RESOLVED: crash on transaction detail scroll (v1.1.9)
 Duplicate LazyColumn keys (source id == history id). Rule: when one LazyColumn has several items() blocks, prefix keys.
 For future crashes ask the user for Settings → "Send diagnostic report" (CrashLog.kt, v1.1.8+).
+
+## OPEN: "AI doesn't work" (reported on 1.1.9)
+Cause unknown. v1.1.10 logs AI engine selection/errors. Ask the user to try the assistant, then send the diagnostic report
+and a screenshot of Settings → AI (on-device status line). Device: Galaxy S26 Ultra (SM-S948B), Android 17 (SDK 37);
+ML Kit GenAI Prompt API is pinned to 1.0.0-beta2 — may be too old for this device's AICore.
 
 ## Other notes / backlog
 - Gmail/e-mail apps and SMS apps only read allowed senders (Monitored apps → app → senders).

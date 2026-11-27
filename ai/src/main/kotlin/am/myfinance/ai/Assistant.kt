@@ -64,8 +64,10 @@ class Assistant(
             user = question,
             maxOutputTokens = 300,
         )
-        val plan = runCatching { json.decodeFromString(Plan.serializer(), ResponseValidator.stripFences(gw.request(planReq).text)) }
-            .getOrElse { throw AiException.InvalidResponse("Invalid plan") }
+        // Engine errors (unavailable, network, budget…) propagate with their real message; only bad JSON becomes "Invalid plan".
+        val planText = gw.request(planReq).text
+        val plan = runCatching { json.decodeFromString(Plan.serializer(), ResponseValidator.stripFences(planText)) }
+            .getOrElse { throw AiException.InvalidResponse("Invalid plan: ${planText.take(80)}") }
         val calls = plan.calls.take(3).mapNotNull { validateCall(it.tool, it.args) }
         if (calls.isEmpty()) return askLocally(question)
         val results = calls.map { tools.execute(it) }
@@ -77,8 +79,9 @@ class Assistant(
             user = "Question: $question\nData:\n" + results.joinToString("\n") { "${it.tool.name}: ${it.payloadJson}" },
             maxOutputTokens = 600,
         )
-        val worded = runCatching { json.decodeFromString(Worded.serializer(), ResponseValidator.stripFences(gw.request(wordReq).text)).answer }
-            .getOrElse { throw AiException.InvalidResponse("Invalid answer") }
+        val wordText = gw.request(wordReq).text
+        val worded = runCatching { json.decodeFromString(Worded.serializer(), ResponseValidator.stripFences(wordText)).answer }
+            .getOrElse { throw AiException.InvalidResponse("Invalid answer format") }
         // Every number present in the data handed to the model (amounts, counts, dates, years) may be quoted.
         val allFacts = results.flatMap { it.facts }.toSet() + results.flatMap { NumberGrounding.numbersIn(it.payloadJson) + NumberGrounding.numbersIn(it.text) }
         val ungrounded = NumberGrounding.ungrounded(worded, allFacts)

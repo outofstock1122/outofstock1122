@@ -158,7 +158,15 @@ class PaymentNotificationListener : NotificationListenerService() {
             settings.put(SettingsRepository.K.LISTENER_LAST_EVENT, System.currentTimeMillis())
             val r = ingestion.process(input, sbn.key)
             // Result type only — never the notification text.
-            CrashLog.log("notification ${sbn.packageName} → ${r.javaClass.simpleName}")
+            CrashLog.log("notification ${sbn.packageName} → " + when (r) {
+                is am.myfinance.data.ingest.IngestionResult.Recorded -> "recorded #${r.transactionId}"
+                is am.myfinance.data.ingest.IngestionResult.Failed -> "failed raw#${r.rawId}"
+                is am.myfinance.data.ingest.IngestionResult.NotFinancial -> "not financial"
+                am.myfinance.data.ingest.IngestionResult.Duplicate -> "duplicate"
+                am.myfinance.data.ingest.IngestionResult.Sensitive -> "sensitive"
+                am.myfinance.data.ingest.IngestionResult.SenderNotAllowed -> "sender not allowed"
+                am.myfinance.data.ingest.IngestionResult.NotMonitored -> "not monitored"
+            })
         }
     }
 

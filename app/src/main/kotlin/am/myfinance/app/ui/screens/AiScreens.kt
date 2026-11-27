@@ -107,6 +107,7 @@ class AiViewModel @Inject constructor(
     val engine = MutableStateFlow("")
     fun refreshEngine() = viewModelScope.launch {
         val kind = runCatching { gateway.selectClient()?.kind }.getOrNull()
+        am.myfinance.app.service.CrashLog.log("ai engine selected: ${kind ?: "none"} settings=${ai_.value.let { "enabled=${it.enabled} onDevice=${it.onDeviceAllowed} cloud=${it.cloudEnabled} consent=${it.dataSharingConsent} paid=${it.paidTierConfirmed} budgetPause=${it.disabledByBudget}" }} key=${hasKey.value}")
         engine.value = when (kind) {
             am.myfinance.ai.LlmClient.Kind.ON_DEVICE -> tr("AI: on-device Gemini Nano")
             am.myfinance.ai.LlmClient.Kind.CLOUD -> tr("AI: cloud Gemini")
@@ -119,7 +120,7 @@ class AiViewModel @Inject constructor(
             FeatureStatus.AVAILABLE -> tr("Available on this device")
             FeatureStatus.DOWNLOADABLE -> tr("Supported — model needs download")
             FeatureStatus.DOWNLOADING -> tr("Downloading…")
-            else -> tr("Not available on this device")
+            else -> tr("Not available on this device") + (onDevice.lastStatusError?.let { " ($it)" } ?: "")
         }
     }
 
@@ -143,7 +144,12 @@ class AiViewModel @Inject constructor(
         val idx = chat.lastIndex
         viewModelScope.launch {
             busy.value = true
-            val a = runCatching { assistant.ask(q) }.getOrElse { AssistantAnswer(tr("Sorry — %1\$s", it.message), emptyList(), false) }
+            val a = runCatching { assistant.ask(q) }.getOrElse {
+                am.myfinance.app.service.CrashLog.log("assistant error ${it.javaClass.name}: ${it.message?.take(300)}")
+                AssistantAnswer(tr("Sorry — %1\$s", it.message ?: it.javaClass.simpleName), emptyList(), false)
+            }
+            a.warning?.let { w -> am.myfinance.app.service.CrashLog.log("assistant fallback: ${w.take(300)}") }
+            am.myfinance.app.service.CrashLog.log("assistant answered aiWorded=${a.aiWorded}")
             chat[idx] = q to a
             busy.value = false
         }
