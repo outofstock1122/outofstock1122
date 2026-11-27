@@ -124,3 +124,6 @@ AI is off — answers come from built-in queries ||| ԱԲ-ն անջատված է
 Banking apps found ||| Գտնված բանկային հավելվածներ ||| Найдены банковские приложения
 %1$s sends notifications but is not monitored — tap to enable ||| %1$s-ն ծանուցումներ է ուղարկում, բայց չի վերահսկվում — սեղմեք՝ միացնելու ||| %1$s присылает уведомления, но не отслеживается — нажмите, чтобы включить
 Last processing error: %1$s · %2$s · %3$s ||| Մշակման վերջին սխալը՝ %1$s · %2$s · %3$s ||| Последняя ошибка обработки: %1$s · %2$s · %3$s
+Still not connected: open notification access, turn MyFinance off and on again ||| Դեռ միացված չէ. բացեք ծանուցումների հասանելիությունը, անջատեք և նորից միացրեք MyFinance-ը ||| Всё ещё не подключено: откройте доступ к уведомлениям, выключите и снова включите MyFinance
+Payment detection is working again ||| Վճարումների ճանաչումը կրկին աշխատում է ||| Распознавание платежей снова работает
+Payment detection is not working (Android disconnected it after the update) — tap to fix ||| Վճարումների ճանաչումը չի աշխատում (Android-ը անջատել է այն թարմացումից հետո) — սեղմեք՝ ուղղելու ||| Распознавание платежей не работает (Android отключил его после обновления) — нажмите, чтобы исправить

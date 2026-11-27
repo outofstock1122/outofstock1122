@@ -102,6 +102,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 data class PeriodView(val totals: PeriodTotals, val daily: List<DayPoint>, val categories: List<Slice>)
 
@@ -136,6 +137,18 @@ class DashboardViewModel @Inject constructor(
         PeriodView(stats.totals(range), stats.daily(range), stats.byCategory(range))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val listenerEnabled = MutableStateFlow(true)
+    val listenerBroken = MutableStateFlow(false)
+    fun checkListener(ctx: android.content.Context) = viewModelScope.launch {
+        listenerEnabled.value = PaymentNotificationListener.isEnabled(ctx)
+        kotlinx.coroutines.delay(3_000)
+        listenerBroken.value = PaymentNotificationListener.isBroken(ctx)
+    }
+    fun fixListener(ctx: android.content.Context) = viewModelScope.launch {
+        PaymentNotificationListener.requestReconnect(ctx)
+        kotlinx.coroutines.delay(3_000)
+        listenerBroken.value = PaymentNotificationListener.isBroken(ctx)
+        say(if (listenerBroken.value) tr("Still not connected: open notification access, turn MyFinance off and on again") else tr("Payment detection is working again"))
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -150,7 +163,8 @@ fun DashboardScreen(nav: NavHostController, vm: DashboardViewModel = hiltViewMod
     val custom by vm.custom.collectAsStateWithLifecycle()
     val listener by vm.listenerEnabled.collectAsStateWithLifecycle()
     val banks by vm.unmonitoredBanks.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.listenerEnabled.value = PaymentNotificationListener.isEnabled(ctx) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.checkListener(ctx) }
+    val broken by vm.listenerBroken.collectAsStateWithLifecycle()
     val cur = currency()
     val rs = LocalRegional.current
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
@@ -184,6 +198,9 @@ fun DashboardScreen(nav: NavHostController, vm: DashboardViewModel = hiltViewMod
                     if (qc != null && qc.uncategorized > 0) add(Triple(Icons.Filled.HelpOutline, "${stringResource(R.string.uncategorized)}: ${qc.uncategorized}", primary to "transactions?filter=uncategorized"))
                     val other = if (qc == null) 0 else qc.total - qc.uncategorized - qc.possibleDuplicates
                     if (other > 0) add(Triple(Icons.Filled.ReportProblem, "${stringResource(R.string.data_quality)}: ${other}", dupColor to "quality"))
+                }
+                if (broken) ListGroup(Modifier.padding(bottom = 12.dp)) {
+                    AlertRow(Icons.Filled.NotificationsOff, tr("Payment detection is not working (Android disconnected it after the update) — tap to fix"), FinanceTheme.colors.danger) { vm.fixListener(ctx) }
                 }
                 if (banks.isNotEmpty()) ListGroup(Modifier.padding(bottom = 12.dp), title = tr("Banking apps found")) {
                     banks.forEachIndexed { i, (pkg, label) ->

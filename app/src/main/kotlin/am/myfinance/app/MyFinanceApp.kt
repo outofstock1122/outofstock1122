@@ -33,6 +33,11 @@ class MyFinanceApp : Application(), Configuration.Provider {
             seeder.seedIfNeeded()
             scheduler.scheduleAll()
             runCatching { ingestion.reprocessFailed() }
+            // Give the system a few seconds to bind the listener; if it still isn't bound, force a rebind.
+            kotlinx.coroutines.delay(5_000)
+            if (am.myfinance.app.service.PaymentNotificationListener.isBroken(this@MyFinanceApp)) {
+                am.myfinance.app.service.PaymentNotificationListener.requestReconnect(this@MyFinanceApp)
+            }
         }
     }
 }

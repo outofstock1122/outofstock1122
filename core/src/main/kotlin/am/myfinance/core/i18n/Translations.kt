@@ -803,6 +803,9 @@ object Translations {
         "Banking apps found" to "Գտնված բանկային հավելվածներ",
         "%1\$s sends notifications but is not monitored — tap to enable" to "%1\$s-ն ծանուցումներ է ուղարկում, բայց չի վերահսկվում — սեղմեք՝ միացնելու",
         "Last processing error: %1\$s · %2\$s · %3\$s" to "Մշակման վերջին սխալը՝ %1\$s · %2\$s · %3\$s",
+        "Still not connected: open notification access, turn MyFinance off and on again" to "Դեռ միացված չէ. բացեք ծանուցումների հասանելիությունը, անջատեք և նորից միացրեք MyFinance-ը",
+        "Payment detection is working again" to "Վճարումների ճանաչումը կրկին աշխատում է",
+        "Payment detection is not working (Android disconnected it after the update) — tap to fix" to "Վճարումների ճանաչումը չի աշխատում (Android-ը անջատել է այն թարմացումից հետո) — սեղմեք՝ ուղղելու",
     )
     val ru: Map<String, String> = hashMapOf(
         "  AI wording · numbers verified against your data" to "Формулировка ИИ · цифры сверены с вашими данными",
@@ -1605,5 +1608,8 @@ object Translations {
         "Banking apps found" to "Найдены банковские приложения",
         "%1\$s sends notifications but is not monitored — tap to enable" to "%1\$s присылает уведомления, но не отслеживается — нажмите, чтобы включить",
         "Last processing error: %1\$s · %2\$s · %3\$s" to "Последняя ошибка обработки: %1\$s · %2\$s · %3\$s",
+        "Still not connected: open notification access, turn MyFinance off and on again" to "Всё ещё не подключено: откройте доступ к уведомлениям, выключите и снова включите MyFinance",
+        "Payment detection is working again" to "Распознавание платежей снова работает",
+        "Payment detection is not working (Android disconnected it after the update) — tap to fix" to "Распознавание платежей не работает (Android отключил его после обновления) — нажмите, чтобы исправить",
     )
 }

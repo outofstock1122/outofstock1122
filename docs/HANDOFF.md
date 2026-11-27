@@ -1,6 +1,6 @@
 # Handoff — continuing MyFinance in a new session
 
-## State (v1.1.5, versionCode 9)
+## State (v1.1.6, versionCode 10)
 - Branch `claude/brave-newton-cyp9vz`. All tests pass (`./gradlew test`), debug + signed release APKs build.
 - Read first: README.md, docs/TECHNICAL.md, docs/FINANCIAL_RULES.md, docs/ACCEPTANCE.md, docs/DEVELOPMENT_LOG.md.
 - User: Galaxy S26 Ultra, One UI, Armenia (AMD, Asia/Yerevan). Speaks Russian; wants Armenian UI fully localized.
@@ -26,6 +26,7 @@
 - Android resources (values-hy, values-ru) hold nav labels, categories, groups, notifications.
 
 ## OPEN ISSUE (top priority)
+v1.1.6 hypothesis: after APK updates Android/One UI keeps access ON but does not re-bind the listener. v1.1.6 auto-rebinds on app start (component toggle) and shows a dashboard "not working — tap to fix" row. If still failing, get the Check-tab screenshot.
 User reports: My Ameria bank notifications do NOT create transactions. Known real formats (from user's screenshot):
 - title "Կատարված է", text "1500 AMD փոխանցումը քարտին կատարվել է"  (status message, generic parser → TRANSFER_OUT)
 - title "ԱՐՔԱ գործարքներ", text "C2C | 1,000.00 AMD | 4083***2876, | AMERIABANK API GATE, AM | 28.11.2026 01:39 …" (ArcaPipeParser)

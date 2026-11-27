@@ -170,9 +170,22 @@ class PaymentNotificationListener : NotificationListenerService() {
         const val KEY_UNMONITORED_BANKS = "listener.unmonitoredBanks"
         const val KEY_LAST_ERROR = "listener.lastError"
 
+        /**
+         * Forces the system to bind the listener again. After an APK update Samsung/Android sometimes keeps access
+         * "on" but never re-binds; toggling the component state is the standard workaround.
+         */
         fun requestReconnect(ctx: Context) {
-            runCatching { NotificationListenerService.requestRebind(ComponentName(ctx, PaymentNotificationListener::class.java)) }
+            val cn = ComponentName(ctx, PaymentNotificationListener::class.java)
+            val pm = ctx.packageManager
+            runCatching {
+                pm.setComponentEnabledSetting(cn, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+                pm.setComponentEnabledSetting(cn, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+            }
+            runCatching { NotificationListenerService.requestRebind(cn) }
         }
+
+        /** Access granted but the service isn't bound → payments are silently missed. */
+        fun isBroken(ctx: Context) = isEnabled(ctx) && instance == null
 
         private const val TAG = "MyFinanceListener"
 
