@@ -25,4 +25,5 @@ include(
     ":notifications",
     ":categorization",
     ":analytics",
+    ":ai",
 )
