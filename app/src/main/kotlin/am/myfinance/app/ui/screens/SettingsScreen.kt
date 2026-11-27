@@ -1,5 +1,6 @@
 package am.myfinance.app.ui.screens
 
+import kotlinx.coroutines.launch
 import am.myfinance.core.i18n.tr
 
 import am.myfinance.app.R
@@ -54,6 +55,7 @@ fun SettingsScreen(nav: NavHostController, vm: SettingsHubViewModel = hiltViewMo
     val ctx = LocalContext.current
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     val access = PaymentNotificationListener.isEnabled(ctx)
+    val shareScope = androidx.compose.runtime.rememberCoroutineScope()
     Scaffold(modifier = Modifier.nestedScroll(scroll.nestedScrollConnection), topBar = { RootTopBar(stringResource(R.string.nav_settings), scroll) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
@@ -61,6 +63,7 @@ fun SettingsScreen(nav: NavHostController, vm: SettingsHubViewModel = hiltViewMo
                     { SettingsRow(Icons.Filled.NotificationsActive, tr("Monitored apps & notification access"), if (access) tr("Access granted") else tr("Access OFF — tap to enable"), onClick = { nav.navigate("sources") }) },
                     { SettingsRow(Icons.Filled.BatteryChargingFull, tr("Background reliability (Samsung)"), tr("Battery settings so detection keeps working"), onClick = { nav.navigate("battery") }) },
                     { SettingsRow(Icons.Filled.BugReport, tr("Parser diagnostics & custom parsers"), tr("Recent notifications, failures, test a message"), badge = counts?.failedParses, onClick = { nav.navigate("parsers") }) },
+                    { SettingsRow(Icons.Filled.Share, tr("Send diagnostic report"), tr("App log, crashes and freezes — for the developer. No transaction texts."), onClick = { shareScope.launch { runCatching { am.myfinance.app.service.CrashLog.share(ctx, tr("Send diagnostic report")) } } }) },
                     { SettingsRow(Icons.Filled.FactCheck, stringResource(R.string.data_quality), tr("Duplicates, refunds, reversals, transfers"), badge = counts?.total, onClick = { nav.navigate("quality") }) },
                 ))
                 Group(tr("Organization"), listOf(

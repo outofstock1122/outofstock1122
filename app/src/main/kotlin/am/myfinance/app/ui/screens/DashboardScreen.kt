@@ -138,8 +138,10 @@ class DashboardViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val listenerEnabled = MutableStateFlow(true)
     val listenerBroken = MutableStateFlow(false)
+    val crashed = MutableStateFlow(false)
     fun checkListener(ctx: android.content.Context) = viewModelScope.launch {
         listenerEnabled.value = PaymentNotificationListener.isEnabled(ctx)
+        crashed.value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { am.myfinance.app.service.CrashLog.hasUnseenProblem(ctx) }
         kotlinx.coroutines.delay(3_000)
         listenerBroken.value = PaymentNotificationListener.isBroken(ctx)
     }
@@ -165,6 +167,8 @@ fun DashboardScreen(nav: NavHostController, vm: DashboardViewModel = hiltViewMod
     val banks by vm.unmonitoredBanks.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.checkListener(ctx) }
     val broken by vm.listenerBroken.collectAsStateWithLifecycle()
+    val crashed by vm.crashed.collectAsStateWithLifecycle()
+    val shareScope = androidx.compose.runtime.rememberCoroutineScope()
     val cur = currency()
     val rs = LocalRegional.current
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
@@ -198,6 +202,11 @@ fun DashboardScreen(nav: NavHostController, vm: DashboardViewModel = hiltViewMod
                     if (qc != null && qc.uncategorized > 0) add(Triple(Icons.Filled.HelpOutline, "${stringResource(R.string.uncategorized)}: ${qc.uncategorized}", primary to "transactions?filter=uncategorized"))
                     val other = if (qc == null) 0 else qc.total - qc.uncategorized - qc.possibleDuplicates
                     if (other > 0) add(Triple(Icons.Filled.ReportProblem, "${stringResource(R.string.data_quality)}: ${other}", dupColor to "quality"))
+                }
+                if (crashed) ListGroup(Modifier.padding(bottom = 12.dp)) {
+                    AlertRow(Icons.Filled.ReportProblem, tr("MyFinance closed unexpectedly — tap to send a diagnostic report"), FinanceTheme.colors.danger) {
+                        shareScope.launch { runCatching { am.myfinance.app.service.CrashLog.share(ctx, tr("Send diagnostic report")) }; vm.crashed.value = false }
+                    }
                 }
                 if (broken) ListGroup(Modifier.padding(bottom = 12.dp)) {
                     AlertRow(Icons.Filled.NotificationsOff, tr("Payment detection is not working (Android disconnected it after the update) — tap to fix"), FinanceTheme.colors.danger) { vm.fixListener(ctx) }

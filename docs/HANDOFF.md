@@ -1,6 +1,6 @@
 # Handoff — continuing MyFinance in a new session
 
-## State (v1.1.7, versionCode 11)
+## State (v1.1.8, versionCode 12)
 - Branch `claude/brave-newton-cyp9vz`. All tests pass (`./gradlew test`), debug + signed release APKs build.
 - Read first: README.md, docs/TECHNICAL.md, docs/FINANCIAL_RULES.md, docs/ACCEPTANCE.md, docs/DEVELOPMENT_LOG.md.
 - User: Galaxy S26 Ultra, One UI, Armenia (AMD, Asia/Yerevan). Speaks Russian; wants Armenian UI fully localized.
@@ -33,6 +33,10 @@ v1.1.5/1.1.6 diagnostics. Known real Ameria formats (covered by ParserTest / Acc
 - title "Կատարված է", text "1500 AMD փոխանցումը քարտին կատարվել է" (status message, generic parser → TRANSFER_OUT)
 - title "ԱՐՔԱ գործարքներ", text "C2C | 1,000.00 AMD | 4083***2876, | AMERIABANK API GATE, AM | 28.11.2026 01:39 …" (ArcaPipeParser)
 If it regresses: ask for Settings → Parser diagnostics → Check → "Check notifications in the shade" screenshot.
+
+## OPEN: background crash (since ~1.1.6/1.1.7)
+User saw One UI "MyFinance closed because this app has a bug" while the app was in background. Cause unknown.
+v1.1.8 has a log collector: ask the user for Settings → "Send diagnostic report" (share the .txt into chat). See CrashLog.kt.
 
 ## Other notes / backlog
 - Gmail/e-mail apps and SMS apps only read allowed senders (Monitored apps → app → senders).

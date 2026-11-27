@@ -41,7 +41,7 @@ class PaymentNotificationListener : NotificationListenerService() {
     @Inject lateinit var db: AppDatabase
     @Inject lateinit var settings: SettingsRepository
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, e -> Log.e(TAG, "Ingestion failed", e) })
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, e -> Log.e(TAG, "Ingestion failed", e); CrashLog.log("listener error ${e.javaClass.simpleName}: ${e.message?.take(200)}") })
     private val mutex = Mutex()
     @Volatile private var monitored: Set<String> = emptySet()
     @Volatile private var connected = false
@@ -65,6 +65,7 @@ class PaymentNotificationListener : NotificationListenerService() {
         super.onListenerConnected()
         connected = true
         instance = this
+        CrashLog.log("listener connected")
         scope.launch {
             settings.put(SettingsRepository.K.LISTENER_LAST_CONNECTED, System.currentTimeMillis())
             monitored = db.sources().enabledPackages().toSet()
@@ -77,6 +78,7 @@ class PaymentNotificationListener : NotificationListenerService() {
         super.onListenerDisconnected()
         connected = false
         if (instance === this) instance = null
+        CrashLog.log("listener disconnected")
         // Ask the system to bind us again (e.g. after the process was trimmed).
         runCatching { requestRebind(ComponentName(this, PaymentNotificationListener::class.java)) }
     }
@@ -91,6 +93,7 @@ class PaymentNotificationListener : NotificationListenerService() {
         scope.launch {
             try { handle(sbn) } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
+                CrashLog.log("handle error ${sbn.packageName} ${e.javaClass.simpleName}: ${e.message?.take(200)}")
                 settings.put(KEY_LAST_ERROR, "${System.currentTimeMillis()}|${sbn.packageName}|${e.javaClass.simpleName}: ${e.message?.take(200)}")
             }
         }
@@ -153,11 +156,14 @@ class PaymentNotificationListener : NotificationListenerService() {
         if (input.title.isNullOrBlank() && input.body.isBlank()) return
         mutex.withLock {
             settings.put(SettingsRepository.K.LISTENER_LAST_EVENT, System.currentTimeMillis())
-            ingestion.process(input, sbn.key)
+            val r = ingestion.process(input, sbn.key)
+            // Result type only — never the notification text.
+            CrashLog.log("notification ${sbn.packageName} → ${r.javaClass.simpleName}")
         }
     }
 
     override fun onDestroy() {
+        CrashLog.log("listener destroyed")
         if (instance === this) instance = null
         scope.cancel()
         super.onDestroy()

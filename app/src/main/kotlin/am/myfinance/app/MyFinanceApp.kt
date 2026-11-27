@@ -21,19 +21,29 @@ class MyFinanceApp : Application(), Configuration.Provider {
     @Inject lateinit var notifier: Notifier
     @Inject lateinit var ingestion: am.myfinance.data.ingest.IngestionService
 
-    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // A failure in background start-up work must never take the whole app down; it is logged for the diagnostic report.
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+        android.util.Log.e("MyFinanceApp", "Background task failed", e)
+        am.myfinance.app.service.CrashLog.log("app task error ${e.javaClass.name}: ${e.message?.take(300)}\n${e.stackTraceToString().take(3000)}")
+    })
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).setMinimumLoggingLevel(android.util.Log.WARN).build()
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) am.myfinance.app.service.CrashLog.log("trim memory level=$level")
+    }
+
     override fun onCreate() {
-        super.onCreate()
+        // Installed before Hilt injection (super.onCreate) so even a start-up crash is recorded.
         am.myfinance.app.service.CrashLog.install(this)
+        super.onCreate()
         notifier.createChannels()
         appScope.launch {
-            seeder.seedIfNeeded()
-            scheduler.scheduleAll()
-            runCatching { ingestion.reprocessFailed() }
+            runCatching { seeder.seedIfNeeded() }.onFailure { am.myfinance.app.service.CrashLog.log("seed error ${it.javaClass.simpleName}: ${it.message?.take(300)}\n${it.stackTraceToString().take(3000)}") }
+            runCatching { scheduler.scheduleAll() }.onFailure { am.myfinance.app.service.CrashLog.log("schedule error ${it.javaClass.simpleName}: ${it.message?.take(300)}") }
+            runCatching { ingestion.reprocessFailed() }.onFailure { am.myfinance.app.service.CrashLog.log("reprocessFailed error ${it.javaClass.simpleName}: ${it.message?.take(200)}") }
             // Give the system a few seconds to bind the listener; if it still isn't bound, ask for a rebind.
             // No component toggle here: doing that automatically on every start could restart the app on One UI.
             kotlinx.coroutines.delay(5_000)

@@ -56,6 +56,7 @@ fun MyFinanceNavHost(startDestination: String, deepLink: String?) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination?.route
+    LaunchedEffect(current) { if (current != null) am.myfinance.app.service.CrashLog.log("screen $current") }
     val badges: BadgeViewModel = hiltViewModel()
     val uncategorized by badges.uncategorized.collectAsStateWithLifecycle()
     LaunchedEffect(deepLink) { if (deepLink != null && startDestination == "dashboard") runCatching { nav.navigate(deepLink) } }

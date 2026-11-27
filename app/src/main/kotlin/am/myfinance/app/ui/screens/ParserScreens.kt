@@ -137,6 +137,7 @@ class ParserViewModel @Inject constructor(
     val crashReport = MutableStateFlow<String?>(null)
     fun loadCrashReport() = viewModelScope.launch { crashReport.value = withContext(Dispatchers.IO) { am.myfinance.app.service.CrashLog.report(ctx) } }
     fun clearCrashReport() = viewModelScope.launch { withContext(Dispatchers.IO) { am.myfinance.app.service.CrashLog.clear(ctx) }; loadCrashReport(); say(tr("Crash log cleared")) }
+    fun shareReport() = viewModelScope.launch { runCatching { am.myfinance.app.service.CrashLog.share(ctx, tr("Send diagnostic report")) }.onFailure { say(it.message ?: "error") } }
     fun copyCrashReport() {
         val text = crashReport.value ?: return
         ctx.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("MyFinance crash log", text))
@@ -222,9 +223,10 @@ private fun ShadeCheck(vm: ParserViewModel, nav: NavHostController) {
             LaunchedEffect(Unit) { vm.loadCrashReport() }
             SectionCard {
                 Text(tr("If the app closes by itself"), style = MaterialTheme.typography.titleSmall)
-                Text(tr("Android's record of why MyFinance was closed and the last error. It stays on the phone; copy it and send it to the developer."), style = MaterialTheme.typography.bodySmall)
+                Text(tr("Android's record of why MyFinance was closed and the last error. Nothing is sent automatically: tap Send to share the full report (app log, freezes, crashes; no transaction texts) with the developer."), style = MaterialTheme.typography.bodySmall)
                 report?.let { androidx.compose.foundation.text.selection.SelectionContainer { Text(it, style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), maxLines = 40, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { vm.shareReport() }) { Text(tr("Send diagnostic report")) }
                     androidx.compose.material3.OutlinedButton(onClick = { vm.copyCrashReport() }) { Text(tr("Copy")) }
                     TextButton(onClick = { vm.clearCrashReport() }) { Text(tr("Clear")) }
                 }

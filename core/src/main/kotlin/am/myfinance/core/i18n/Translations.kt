@@ -809,8 +809,11 @@ object Translations {
         "Crash log cleared" to "Վթարների մատյանը մաքրված է",
         "Copied — paste it into the chat" to "Պատճենված է — տեղադրեք այն չատում",
         "If the app closes by itself" to "Եթե հավելվածն ինքնիրեն փակվում է",
-        "Android's record of why MyFinance was closed and the last error. It stays on the phone; copy it and send it to the developer." to "Android-ի գրառումն այն մասին, թե ինչու է MyFinance-ը փակվել, և վերջին սխալը։ Այն մնում է հեռախոսում. պատճենեք և ուղարկեք մշակողին։",
         "Copy" to "Պատճենել",
+        "Android's record of why MyFinance was closed and the last error. Nothing is sent automatically: tap Send to share the full report (app log, freezes, crashes; no transaction texts) with the developer." to "Android-ի գրառումն այն մասին, թե ինչու է MyFinance-ը փակվել, և վերջին սխալը։ Ոչինչ ինքնաբերաբար չի ուղարկվում. սեղմեք «Ուղարկել»՝ ամբողջական հաշվետվությունը (հավելվածի մատյան, սառեցումներ, վթարներ, առանց գործարքների տեքստերի) մշակողին ուղարկելու համար։",
+        "Send diagnostic report" to "Ուղարկել ախտորոշման հաշվետվություն",
+        "App log, crashes and freezes — for the developer. No transaction texts." to "Հավելվածի մատյան, վթարներ և սառեցումներ՝ մշակողի համար։ Առանց գործարքների տեքստերի։",
+        "MyFinance closed unexpectedly — tap to send a diagnostic report" to "MyFinance-ը անսպասելիորեն փակվեց — սեղմեք՝ ախտորոշման հաշվետվություն ուղարկելու համար",
     )
     val ru: Map<String, String> = hashMapOf(
         "  AI wording · numbers verified against your data" to "Формулировка ИИ · цифры сверены с вашими данными",
@@ -1619,7 +1622,10 @@ object Translations {
         "Crash log cleared" to "Журнал сбоев очищен",
         "Copied — paste it into the chat" to "Скопировано — вставьте в чат",
         "If the app closes by itself" to "Если приложение закрывается само",
-        "Android's record of why MyFinance was closed and the last error. It stays on the phone; copy it and send it to the developer." to "Запись Android о том, почему MyFinance закрылся, и последняя ошибка. Остаётся на телефоне; скопируйте и отправьте разработчику.",
         "Copy" to "Копировать",
+        "Android's record of why MyFinance was closed and the last error. Nothing is sent automatically: tap Send to share the full report (app log, freezes, crashes; no transaction texts) with the developer." to "Запись Android о том, почему MyFinance закрылся, и последняя ошибка. Ничего не отправляется автоматически: нажмите «Отправить», чтобы поделиться полным отчётом (журнал приложения, зависания, сбои; без текстов транзакций) с разработчиком.",
+        "Send diagnostic report" to "Отправить диагностический отчёт",
+        "App log, crashes and freezes — for the developer. No transaction texts." to "Журнал приложения, сбои и зависания — для разработчика. Без текстов транзакций.",
+        "MyFinance closed unexpectedly — tap to send a diagnostic report" to "MyFinance неожиданно закрылся — нажмите, чтобы отправить диагностический отчёт",
     )
 }
