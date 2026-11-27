@@ -25,17 +25,14 @@
 - `tools/i18n/wrap.py` auto-wraps literals (writes keys2.json); it skips text already in tr().
 - Android resources (values-hy, values-ru) hold nav labels, categories, groups, notifications.
 
-## OPEN ISSUE (top priority)
-v1.1.6 hypothesis: after APK updates Android/One UI keeps access ON but does not re-bind the listener. v1.1.6 auto-rebinds on app start (component toggle) and shows a dashboard "not working — tap to fix" row. If still failing, get the Check-tab screenshot.
-User reports: My Ameria bank notifications do NOT create transactions. Known real formats (from user's screenshot):
-- title "Կատարված է", text "1500 AMD փոխանցումը քարտին կատարվել է"  (status message, generic parser → TRANSFER_OUT)
+## RESOLVED (2026-11-27): Ameria notifications not creating transactions
+User confirmed on v1.1.6: Ameria transactions are now added. Fix path: install v1.1.6 (auto-rebind of the
+NotificationListenerService on app start + dashboard "not working — tap to fix" row), toggle notification access /
+reboot, My Ameria enabled in Monitored apps. Exact single cause not isolated (rebind vs. Monitored apps), so keep the
+v1.1.5/1.1.6 diagnostics. Known real Ameria formats (covered by ParserTest / AcceptanceTest):
+- title "Կատարված է", text "1500 AMD փոխանցումը քարտին կատարվել է" (status message, generic parser → TRANSFER_OUT)
 - title "ԱՐՔԱ գործարքներ", text "C2C | 1,000.00 AMD | 4083***2876, | AMERIABANK API GATE, AM | 28.11.2026 01:39 …" (ArcaPipeParser)
-Both formats are covered by tests (ParserTest, AcceptanceTest "ameria status plus arca…"). Root cause on the device is not
-yet confirmed. Most likely: My Ameria not enabled in Monitored apps. v1.1.5 adds: dashboard prompt for unmonitored banking apps,
-Parser diagnostics → "Check" tab (inspects the notification shade, shows per-notification result), listener status/reconnect,
-last processing error, automatic re-parse of earlier failures. NEXT STEP: ask the user for a screenshot of
-Settings → Parser diagnostics → Check → "Check notifications in the shade" while Ameria notifications are in the shade.
-Also check the real package name of My Ameria from that screen.
+If it regresses: ask for Settings → Parser diagnostics → Check → "Check notifications in the shade" screenshot.
 
 ## Other notes / backlog
 - Gmail/e-mail apps and SMS apps only read allowed senders (Monitored apps → app → senders).

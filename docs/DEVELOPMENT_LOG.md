@@ -42,3 +42,6 @@ backup 4, app end-to-end UI 1. Debug and signed release APKs build.
 ## Next steps
 Collect real notification samples from your banks → add dedicated parsers; extract remaining strings for RU/HY;
 on-device verification on the S26 Ultra; add Room migration tests when schema v2 is introduced.
+
+## 2026-11-27 — Ameria issue resolved
+User confirmed on v1.1.6 that My Ameria notifications now create transactions (after listener rebind fix).
