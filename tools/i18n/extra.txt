@@ -97,3 +97,26 @@ If a message here is not a payment (newsletter, promo, chat), hide it. If it IS 
 Hide all — none of these are payments ||| Թաքցնել բոլորը — սրանցից ոչ մեկը վճարում չէ ||| Скрыть все — это не платежи
 Not a payment — hide ||| Վճարում չէ — թաքցնել ||| Не платёж — скрыть
 Filter senders ||| Զտել ուղարկողներին ||| Фильтр отправителей
+Access is on, but the listener is not connected — tap Reconnect ||| Հասանելիությունը միացված է, բայց լսիչը միացած չէ — սեղմեք «Վերամիացնել» ||| Доступ включён, но слушатель не подключён — нажмите «Переподключить»
+Listener connected and working ||| Լսիչը միացված է և աշխատում է ||| Слушатель подключён и работает
+Listener is not connected. Reconnecting — try again in a few seconds. ||| Լսիչը միացված չէ։ Վերամիացվում է — փորձեք մի քանի վայրկյանից։ ||| Слушатель не подключён. Переподключаю — попробуйте через несколько секунд.
+Re-parsed: %1$s became transactions ||| Վերավերլուծված է՝ %1$s-ը դարձան գործարքներ ||| Повторно разобрано: стали операциями — %1$s
+Reconnect requested ||| Վերամիացումը պահանջված է ||| Запрошено переподключение
+Check ||| Ստուգում ||| Проверка
+Leave your bank notifications in the notification shade and tap the button: you will see exactly what MyFinance does with each one. Payments found are recorded. ||| Թողեք բանկի ծանուցումները ծանուցումների վահանակում և սեղմեք կոճակը. կտեսնեք, թե ինչ է անում MyFinance-ը յուրաքանչյուրի հետ։ Գտնված վճարումները գրանցվում են։ ||| Оставьте уведомления банка в шторке и нажмите кнопку — вы увидите, что MyFinance делает с каждым. Найденные платежи записываются.
+Check notifications in the shade ||| Ստուգել վահանակի ծանուցումները ||| Проверить уведомления в шторке
+Re-parse failures ||| Վերավերլուծել ձախողումները ||| Повторно разобрать ошибки
+Reconnect ||| Վերամիացնել ||| Переподключить
+The notification shade is empty. ||| Ծանուցումների վահանակը դատարկ է։ ||| Шторка уведомлений пуста.
+Not monitored — ignored without reading ||| Չի վերահսկվում — անտեսվում է առանց կարդալու ||| Не отслеживается — игнорируется без чтения
+Monitor this app ||| Վերահսկել այս հավելվածը ||| Отслеживать это приложение
+Recorded: %1$s ||| Գրանցված է՝ %1$s ||| Записано: %1$s
+Already recorded earlier ||| Արդեն գրանցված է ||| Уже записано ранее
+Not understood: %1$s ||| Չճանաչվեց՝ %1$s ||| Не распознано: %1$s
+Not a payment: %1$s ||| Վճարում չէ՝ %1$s ||| Не платёж: %1$s
+Sender is not in the allowed list for this app ||| Ուղարկողը այս հավելվածի թույլատրված ցանկում չէ ||| Отправителя нет в списке разрешённых для этого приложения
+Security code — skipped, not stored ||| Անվտանգության կոդ — բաց է թողնված, չի պահվում ||| Код безопасности — пропущен, не сохранён
+Not processed ||| Չի մշակվել ||| Не обработано
+AI: on-device Gemini Nano ||| ԱԲ՝ սարքի Gemini Nano ||| ИИ: Gemini Nano на устройстве
+AI: cloud Gemini ||| ԱԲ՝ ամպային Gemini ||| ИИ: облачный Gemini
+AI is off — answers come from built-in queries ||| ԱԲ-ն անջատված է — պատասխանները ներկառուցված հարցումներից են ||| ИИ выключен — ответы из встроенных запросов

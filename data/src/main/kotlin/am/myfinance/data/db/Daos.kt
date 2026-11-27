@@ -193,6 +193,7 @@ interface RawNotificationDao {
     suspend fun dismissAllFailed()
     @Query("SELECT * FROM raw_notifications WHERE parseStatus = 'FAILED' ORDER BY receivedAt DESC LIMIT 500") fun observeFailed(): Flow<List<RawNotificationEntity>>
     @Query("SELECT COUNT(*) FROM raw_notifications WHERE parseStatus = 'FAILED'") fun observeFailedCount(): Flow<Int>
+    @Query("SELECT * FROM raw_notifications WHERE parseStatus = 'FAILED' ORDER BY postedAt") suspend fun failedList(): List<RawNotificationEntity>
     @Query("UPDATE raw_notifications SET transactionId = :to WHERE transactionId = :from") suspend fun relink(from: Long, to: Long)
     @Query("UPDATE raw_notifications SET transactionId = :txId WHERE id = :id") suspend fun link(id: Long, txId: Long?)
     @Query("DELETE FROM raw_notifications WHERE id = :id") suspend fun delete(id: Long)

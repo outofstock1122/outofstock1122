@@ -248,4 +248,17 @@ class AcceptanceTest {
         assertThat(e.db.transactions().all().all { e.db.notifications().forTransaction(it.id).size == 2 }).isTrue()
         assertThat(e.expense()).isEqualTo(2_000_00)
     }
+
+    @Test fun `notifications that failed with an older parser are re-parsed`() = runTest {
+        val e = env(); e.setup()
+        e.db.notifications().insert(am.myfinance.data.db.RawNotificationEntity(
+            sourcePackage = BANK, notificationKey = "old", postedAt = at(1, 39), receivedAt = at(1, 39), title = "ԱՐՔԱ գործարքներ",
+            text = "C2C | 1,000.00 AMD | 4083***2876, | AMERIABANK API GATE, AM | 15.11.2026 01:39", contentHash = "x",
+            parseStatus = am.myfinance.data.db.ParseStatus.FAILED, parserId = "generic_bank", parseError = "old", parsedKind = null, parsedAmount = null,
+            parsedCurrency = null, parsedMerchant = null, parsedCard = null, parsedTime = null, parserConfidence = null, transactionId = null, decisionLog = null, matchScore = null,
+        ))
+        assertThat(e.ingestion.reprocessFailed()).isEqualTo(1)
+        assertThat(e.db.transactions().count()).isEqualTo(1)
+        assertThat(e.db.notifications().failedList()).isEmpty()
+    }
 }

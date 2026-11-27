@@ -79,7 +79,8 @@ class Assistant(
         )
         val worded = runCatching { json.decodeFromString(Worded.serializer(), ResponseValidator.stripFences(gw.request(wordReq).text)).answer }
             .getOrElse { throw AiException.InvalidResponse("Invalid answer") }
-        val allFacts = results.flatMap { it.facts }.toSet()
+        // Every number present in the data handed to the model (amounts, counts, dates, years) may be quoted.
+        val allFacts = results.flatMap { it.facts }.toSet() + results.flatMap { NumberGrounding.numbersIn(it.payloadJson) + NumberGrounding.numbersIn(it.text) }
         val ungrounded = NumberGrounding.ungrounded(worded, allFacts)
         return if (ungrounded.isEmpty()) {
             AssistantAnswer(worded, results, aiWorded = true)
@@ -109,13 +110,18 @@ object NumberGrounding {
         return if (t.contains('.')) t.trimEnd('0').trimEnd('.') else t
     }
 
+    fun numbersIn(text: String): List<String> = number.findAll(text).map { it.value.trim() }.toList() +
+        Regex("\\d+").findAll(text).map { it.value }.toList()
+
     fun ungrounded(answer: String, facts: Set<String>): List<String> {
         val allowed = facts.map { normalize(it) }.toSet()
         return number.findAll(answer).map { it.value.trim() }
             .filter { it.replace(Regex("\\D"), "").length >= 2 } // single digits (e.g. "3 categories") are tolerated
-            .filter { normalize(it) !in allowed && !isYear(it) }
+            .filter { normalize(it) !in allowed && !isYear(it) && !(isDate(it) && it.split('.').all { part -> normalize(part) in allowed || part.isBlank() }) }
             .toList()
     }
+
+    private fun isDate(s: String) = Regex("\\d{1,2}\\.\\d{1,2}(\\.\\d{2,4})?").matches(s.trim().trimEnd(','))
 
     private fun isYear(s: String) = s.length == 4 && s.toIntOrNull() in 2000..2100
 }

@@ -64,6 +64,7 @@ class PaymentNotificationListener : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         connected = true
+        instance = this
         scope.launch {
             settings.put(SettingsRepository.K.LISTENER_LAST_CONNECTED, System.currentTimeMillis())
             monitored = db.sources().enabledPackages().toSet()
@@ -75,6 +76,7 @@ class PaymentNotificationListener : NotificationListenerService() {
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
         connected = false
+        if (instance === this) instance = null
         // Ask the system to bind us again (e.g. after the process was trimmed).
         runCatching { requestRebind(ComponentName(this, PaymentNotificationListener::class.java)) }
     }
@@ -83,6 +85,36 @@ class PaymentNotificationListener : NotificationListenerService() {
         if (sbn.packageName == packageName) return
         if (sbn.packageName !in monitored) return // unrelated apps: content never read
         scope.launch { handle(sbn) }
+    }
+
+    private fun toInput(sbn: StatusBarNotification): NotificationInput? {
+        val extras = sbn.notification?.extras ?: return null
+        return NotificationInput(
+            packageName = sbn.packageName,
+            title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
+            text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(),
+            bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString(),
+            subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString(),
+            postedAt = sbn.postTime,
+        )
+    }
+
+    /** User-initiated check of what is currently in the notification shade (content of unmonitored apps is not read). */
+    suspend fun inspectShade(): List<ShadeItem> {
+        val pm = packageManager
+        val enabled = db.sources().enabledPackages().toSet()
+        monitored = enabled
+        val list = runCatching { activeNotifications }.getOrNull().orEmpty()
+            .filter { it.packageName != packageName && (it.notification?.flags ?: 0) and Notification.FLAG_GROUP_SUMMARY == 0 }
+        return list.map { sbn ->
+            val label = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(sbn.packageName, 0)).toString() }.getOrDefault(sbn.packageName)
+            if (sbn.packageName !in enabled) ShadeItem(sbn.packageName, label, sbn.postTime, false, null, null)
+            else {
+                val input = toInput(sbn)
+                val r = if (input == null) null else mutex.withLock { ingestion.process(input, sbn.key) }
+                ShadeItem(sbn.packageName, label, sbn.postTime, true, input?.title, r)
+            }
+        }
     }
 
     private suspend fun handle(sbn: StatusBarNotification) {
@@ -105,11 +137,20 @@ class PaymentNotificationListener : NotificationListenerService() {
     }
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         scope.cancel()
         super.onDestroy()
     }
 
+    data class ShadeItem(val packageName: String, val label: String, val postedAt: Long, val monitored: Boolean, val title: String?, val result: am.myfinance.data.ingest.IngestionResult?)
+
     companion object {
+        @Volatile var instance: PaymentNotificationListener? = null
+
+        fun requestReconnect(ctx: Context) {
+            runCatching { NotificationListenerService.requestRebind(ComponentName(ctx, PaymentNotificationListener::class.java)) }
+        }
+
         private const val TAG = "MyFinanceListener"
 
         fun isEnabled(ctx: Context): Boolean = NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)

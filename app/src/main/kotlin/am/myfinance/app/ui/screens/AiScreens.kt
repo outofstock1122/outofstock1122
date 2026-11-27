@@ -104,6 +104,15 @@ class AiViewModel @Inject constructor(
     private val assistant = Assistant(tools, gateway)
     val chat = mutableStateListOf<Pair<String, AssistantAnswer?>>()
     val busy = MutableStateFlow(false)
+    val engine = MutableStateFlow("")
+    fun refreshEngine() = viewModelScope.launch {
+        val kind = runCatching { gateway.selectClient()?.kind }.getOrNull()
+        engine.value = when (kind) {
+            am.myfinance.ai.LlmClient.Kind.ON_DEVICE -> tr("AI: on-device Gemini Nano")
+            am.myfinance.ai.LlmClient.Kind.CLOUD -> tr("AI: cloud Gemini")
+            null -> tr("AI is off — answers come from built-in queries")
+        }
+    }
 
     fun refreshOnDevice() = viewModelScope.launch {
         onDeviceStatus.value = when (onDevice.status()) {
@@ -250,11 +259,14 @@ fun AssistantScreen(nav: NavHostController, vm: AiViewModel = hiltViewModel()) {
     val busy by vm.busy.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
     LaunchedEffect(vm.chat.size, busy) { if (vm.chat.isNotEmpty()) list.animateScrollToItem(vm.chat.size) }
+    val engine by vm.engine.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.refreshEngine() }
     val suggestions = listOf(tr("How much did I spend on groceries this month?"), tr("Compare this month with last month"), tr("Why did my expenses increase?"), tr("Find suspicious transactions"),
         tr("How much do I spend on my car annually?"), tr("What are my most expensive recurring payments?"), tr("Which categories are increasing?"), tr("Where can I reduce expenses?"), tr("How much do I spend on my child?"), tr("Show my family spending trends"))
     Scaffold(topBar = { BackTopBar(tr("Assistant"), { nav.popBackStack() }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
             LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item { Text(engine, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
                 item {
                     Text(tr("Answers are computed from your database. With AI enabled, Gemini only words the answer — any number not found in your data is rejected. Without AI, built-in queries answer common questions offline."),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

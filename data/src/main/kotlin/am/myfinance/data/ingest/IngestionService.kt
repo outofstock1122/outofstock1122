@@ -101,7 +101,12 @@ class IngestionService @Inject constructor(
         )
 
         val outcome = db.withTransaction {
-            if (db.notifications().findExact(input.packageName, notificationKey, input.postedAt, hash) != null) return@withTransaction IngestionResult.Duplicate
+            val existing = db.notifications().findExact(input.packageName, notificationKey, input.postedAt, hash)
+            if (existing != null) {
+                // A notification that failed with an older parser version gets another chance.
+                if (existing.parseStatus == ParseStatus.FAILED && result.outcome is ParseOutcome.Parsed) db.notifications().delete(existing.id)
+                else return@withTransaction IngestionResult.Duplicate
+            }
             when (val out = result.outcome) {
                 is ParseOutcome.Failed -> {
                     val id = db.notifications().insert(base.copy(parseError = out.reason))
@@ -132,6 +137,23 @@ class IngestionService @Inject constructor(
             else -> Unit
         }
         return outcome
+    }
+
+    /**
+     * Re-runs stored FAILED notifications through the current parsers (after an app update adds a parser).
+     * Returns how many became transactions.
+     */
+    suspend fun reprocessFailed(): Int {
+        val failed = db.notifications().failedList()
+        var n = 0
+        for (r in failed) {
+            val res = process(NotificationInput(r.sourcePackage, r.title, r.text, postedAt = r.postedAt), r.notificationKey, requireMonitored = false)
+            if (res is IngestionResult.Recorded || res is IngestionResult.NotFinancial || res is IngestionResult.Duplicate) {
+                db.notifications().get(r.id)?.takeIf { it.parseStatus == ParseStatus.FAILED }?.let { db.notifications().delete(it.id) }
+            }
+            if (res is IngestionResult.Recorded) n++
+        }
+        return n
     }
 
     private suspend fun bump(key: String) = settings.put(key, (settings.get(key)?.toLongOrNull() ?: 0) + 1)

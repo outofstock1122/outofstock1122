@@ -90,6 +90,7 @@ import javax.inject.Inject
 class ParserViewModel @Inject constructor(
     private val quality: DataQualityRepository, private val ref: ReferenceRepository, private val settings: SettingsRepository, private val db: AppDatabase,
     @ApplicationContext private val ctx: android.content.Context,
+    private val ingestion: am.myfinance.data.ingest.IngestionService,
 ) : BaseViewModel() {
     val recent = quality.recentNotifications(300).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val templates = ref.templates.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -107,6 +108,33 @@ class ParserViewModel @Inject constructor(
             ParseOutcome.Sensitive -> tr("🔒 Sensitive (OTP/credentials) — would be discarded, never stored")
         }
         return head + tr("\n\nAttempts:\n") + r.attempts.joinToString("\n") { "${it.first}: ${it.second}" }
+    }
+
+    val shade = MutableStateFlow<List<PaymentNotificationListener.ShadeItem>?>(null)
+    val listenerStatus = MutableStateFlow("")
+
+    fun refreshStatus() {
+        listenerStatus.value = when {
+            !PaymentNotificationListener.isEnabled(ctx) -> tr("Notification access is off")
+            PaymentNotificationListener.instance == null -> tr("Access is on, but the listener is not connected — tap Reconnect")
+            else -> tr("Listener connected and working")
+        }
+    }
+
+    fun checkShade() = act {
+        refreshStatus()
+        val svc = PaymentNotificationListener.instance
+        if (svc == null) { PaymentNotificationListener.requestReconnect(ctx); throw am.myfinance.data.repo.ValidationException(tr("Listener is not connected. Reconnecting — try again in a few seconds.")) }
+        shade.value = svc.inspectShade()
+    }
+
+    fun retryFailed() = act { say(tr("Re-parsed: %1\$s became transactions", ingestion.reprocessFailed())) }
+    fun reconnect() { PaymentNotificationListener.requestReconnect(ctx); say(tr("Reconnect requested")) }
+    fun enableAndCheck(pkg: String, label: String) = act {
+        val messaging = MessagingSources.isMessagingApp(pkg)
+        ref.saveSource(db.sources().get(pkg)?.copy(enabled = true) ?: NotificationSourceEntity(pkg, label, true, messaging, "", System.currentTimeMillis(), null))
+        kotlinx.coroutines.delay(500)
+        PaymentNotificationListener.instance?.let { shade.value = it.inspectShade() }
     }
 
     fun dismiss(id: Long) = act(tr("Hidden — content erased from the phone")) { quality.dismissFailed(id) }
@@ -141,13 +169,60 @@ fun ParserDiagnosticsScreen(nav: NavHostController, vm: ParserViewModel = hiltVi
     LaunchedEffect(Unit) { vm.loadInstalled() }
     Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar(tr("Parser diagnostics"), { nav.popBackStack() }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            TabRow(tab) {
-                listOf(tr("Log"), tr("Failures"), tr("Test"), tr("Custom parsers")).forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(t) }) }
+            androidx.compose.material3.ScrollableTabRow(tab, edgePadding = 8.dp) {
+                listOf(tr("Check"), tr("Log"), tr("Failures"), tr("Test"), tr("Custom parsers")).forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(t) }) }
             }
             when (tab) {
-                0, 1 -> NotificationLog(vm, tab == 1, nav)
-                2 -> TestParser(vm)
+                0 -> ShadeCheck(vm, nav)
+                1, 2 -> NotificationLog(vm, tab == 2, nav)
+                3 -> TestParser(vm)
                 else -> TemplateList(vm)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShadeCheck(vm: ParserViewModel, nav: NavHostController) {
+    val items by vm.shade.collectAsStateWithLifecycle()
+    val status by vm.listenerStatus.collectAsStateWithLifecycle()
+    val rs = LocalRegional.current
+    LaunchedEffect(Unit) { vm.refreshStatus() }
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            SectionCard {
+                Text(status, style = MaterialTheme.typography.titleSmall)
+                Text(tr("Leave your bank notifications in the notification shade and tap the button: you will see exactly what MyFinance does with each one. Payments found are recorded."), style = MaterialTheme.typography.bodySmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { vm.checkShade() }) { Text(tr("Check notifications in the shade")) }
+                    androidx.compose.material3.OutlinedButton(onClick = { vm.retryFailed() }) { Text(tr("Re-parse failures")) }
+                    TextButton(onClick = { vm.reconnect() }) { Text(tr("Reconnect")) }
+                }
+            }
+        }
+        val list = items
+        if (list != null && list.isEmpty()) item { Text(tr("The notification shade is empty."), style = MaterialTheme.typography.bodyMedium) }
+        items(list.orEmpty(), key = { "${it.packageName}-${it.postedAt}-${it.title}" }) { it ->
+            SectionCard {
+                Text("${it.label} · ${rs.formatDateTime(it.postedAt)}", style = MaterialTheme.typography.titleSmall)
+                Text(it.packageName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!it.monitored) {
+                    Text(tr("Not monitored — ignored without reading"), style = MaterialTheme.typography.bodySmall, color = FinanceTheme.colors.warning)
+                    TextButton(onClick = { vm.enableAndCheck(it.packageName, it.label) }) { Text(tr("Monitor this app")) }
+                } else {
+                    it.title?.let { t -> Text(t, style = MaterialTheme.typography.bodySmall) }
+                    val (text, ok) = when (val r = it.result) {
+                        is am.myfinance.data.ingest.IngestionResult.Recorded -> tr("Recorded: %1\$s", r.summary) to true
+                        is am.myfinance.data.ingest.IngestionResult.Duplicate -> tr("Already recorded earlier") to true
+                        is am.myfinance.data.ingest.IngestionResult.Failed -> tr("Not understood: %1\$s", r.reason) to false
+                        is am.myfinance.data.ingest.IngestionResult.NotFinancial -> tr("Not a payment: %1\$s", r.reason) to true
+                        is am.myfinance.data.ingest.IngestionResult.SenderNotAllowed -> tr("Sender is not in the allowed list for this app") to false
+                        is am.myfinance.data.ingest.IngestionResult.Sensitive -> tr("Security code — skipped, not stored") to true
+                        else -> tr("Not processed") to false
+                    }
+                    Text(text, style = MaterialTheme.typography.bodyMedium, color = if (ok) FinanceTheme.colors.income else FinanceTheme.colors.danger)
+                    if (it.result is am.myfinance.data.ingest.IngestionResult.Recorded) TextButton(onClick = { nav.navigate("transaction/${(it.result as am.myfinance.data.ingest.IngestionResult.Recorded).transactionId}") }) { Text(tr("Open")) }
+                }
             }
         }
     }

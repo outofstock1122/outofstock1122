@@ -227,3 +227,13 @@ class RouterAndAuditTest {
         assertThat(AuditPlanner.batches((1L..95L).toList()).map { it.size }).containsExactly(40, 40, 15)
     }
 }
+
+class GroundingDatesTest {
+    @Test fun `dates from the period labels are grounded but invented amounts are not`() {
+        val payload = """{"periodA":"01.11.2026–30.11.2026","expensesA":"103290","periodB":"01.10.2026–31.10.2026","expensesB":"0"}"""
+        val facts = NumberGrounding.numbersIn(payload).toSet() + setOf("103290")
+        assertThat(NumberGrounding.ungrounded("From 01.11.2026 to 30.11.2026 you spent 103,290 AMD vs 0 in October.", facts)).isEmpty()
+        assertThat(NumberGrounding.ungrounded("You spent 250,000 AMD.", facts)).containsExactly("250,000")
+        assertThat(NumberGrounding.ungrounded("You spent 290,103 AMD.", facts + setOf("290"))).containsExactly("290,103")
+    }
+}

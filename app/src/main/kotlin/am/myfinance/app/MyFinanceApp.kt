@@ -19,6 +19,7 @@ class MyFinanceApp : Application(), Configuration.Provider {
     @Inject lateinit var seeder: DatabaseSeeder
     @Inject lateinit var scheduler: WorkScheduler
     @Inject lateinit var notifier: Notifier
+    @Inject lateinit var ingestion: am.myfinance.data.ingest.IngestionService
 
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -31,6 +32,7 @@ class MyFinanceApp : Application(), Configuration.Provider {
         appScope.launch {
             seeder.seedIfNeeded()
             scheduler.scheduleAll()
+            runCatching { ingestion.reprocessFailed() }
         }
     }
 }
