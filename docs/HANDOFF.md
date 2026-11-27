@@ -42,6 +42,10 @@ For future crashes ask the user for Settings → "Send diagnostic report" (Crash
 1.1.10 report: cloud OK but slow (thinking) → 30 s timeout. 1.1.11: 60 s timeout, thinkingLevel=low with auto-fallback,
 "Check connection" in AI settings. If still slow/failing, ask for a diagnostic report (look for "ai CLOUD" lines).
 
+## NEXT SESSION (user's plan)
+Review real transactions together and add parsers/templates for more notification formats (user will send samples).
+Release key files are NOT in a fresh container — ask the user to upload myfinance-release.jks + keystore.properties again.
+
 ## Other notes / backlog
 - Gmail/e-mail apps and SMS apps only read allowed senders (Monitored apps → app → senders).
 - Ideas: dedicated Ameria/ACBA/Ardshin parsers once more samples arrive; translate AI answers; Room migration tests for schema v2.
