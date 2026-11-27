@@ -1,5 +1,7 @@
 package am.myfinance.app.ui.common
 
+import am.myfinance.core.i18n.tr
+
 import am.myfinance.app.R
 import am.myfinance.core.money.CurrencyCode
 import am.myfinance.core.time.DateRange
@@ -96,7 +98,7 @@ fun groupLabel(g: ExpenseGroupEntity?): String = g?.let { gr -> gr.systemKey?.le
 fun BackTopBar(title: String, onBack: () -> Unit, scroll: TopAppBarScrollBehavior? = null, actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}) {
     TopAppBar(
         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+        navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Back")) } },
         actions = actions,
         scrollBehavior = scroll,
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -189,21 +191,21 @@ fun TransactionListItem(t: TransactionRow, onClick: () -> Unit) {
         IconBadge(CategoryIcons.of(t.categoryIcon), color, size = 40)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(t.merchantDisplay ?: t.merchantRaw ?: if (t.type == "EXPENSE") "Unknown merchant" else typeLabel(t.type), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(t.merchantDisplay ?: t.merchantRaw ?: if (t.type == "EXPENSE") tr("Unknown merchant") else typeLabel(t.type), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val sub = buildList {
                 add(rs.formatTime(t.occurredAt))
-                add(t.categoryName ?: stringResource(R.string.uncategorized))
-                t.cardSuffix?.let { add("•$it") }
-                if (t.sourceCount > 1) add("${t.sourceCount} sources")
+                add(if (t.categoryRenamed == true) t.categoryName ?: "" else categoryLabel(t.categoryKey, t.categoryName ?: stringResource(R.string.uncategorized)))
+                t.cardSuffix?.let { add("•${it}") }
+                if (t.sourceCount > 1) add(tr("%1\$s sources", t.sourceCount))
             }.joinToString(" · ")
             Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val flags = buildList {
-                if (t.dedupStatus == "POSSIBLE_DUPLICATE") add("Possible duplicate – not counted")
-                if (t.status == "PENDING") add("Pending")
-                if (void) add(if (t.excluded) "Excluded" else statusLabel(t.status))
-                if (t.status == "PARTIALLY_REFUNDED") add("Partially refunded")
-                if (t.status == "FULLY_REFUNDED") add("Refunded")
-                if (t.type == "INTERNAL_TRANSFER") add("Internal transfer")
+                if (t.dedupStatus == "POSSIBLE_DUPLICATE") add(tr("Possible duplicate – not counted"))
+                if (t.status == "PENDING") add(tr("Pending"))
+                if (void) add(if (t.excluded) tr("Excluded") else statusLabel(t.status))
+                if (t.status == "PARTIALLY_REFUNDED") add(tr("Partially refunded"))
+                if (t.status == "FULLY_REFUNDED") add(tr("Refunded"))
+                if (t.type == "INTERNAL_TRANSFER") add(tr("Internal transfer"))
             }
             if (flags.isNotEmpty()) Text(flags.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = if (t.dedupStatus == "POSSIBLE_DUPLICATE") FinanceTheme.colors.warning else MaterialTheme.colorScheme.primary)
         }
@@ -212,22 +214,22 @@ fun TransactionListItem(t: TransactionRow, onClick: () -> Unit) {
             MoneyText(if (credit) t.amountMinor else -t.amountMinor, cur, style = MaterialTheme.typography.bodyLarge, signed = credit, positiveIsIncome = true, strike = void,
                 color = if (void) MaterialTheme.colorScheme.outline else null)
             if (t.currency != rs.primaryCurrency.code) {
-                Text(t.primaryAmountMinor?.let { am.myfinance.ui.components.formatMinor(it, rs.primaryCurrency) } ?: "no rate", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(t.primaryAmountMinor?.let { am.myfinance.ui.components.formatMinor(it, rs.primaryCurrency) } ?: tr("no rate"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
 }
 
 fun typeLabel(type: String): String = when (type) {
-    "EXPENSE" -> "Expense"; "INCOME" -> "Income"; "REFUND" -> "Refund"; "INTERNAL_TRANSFER" -> "Internal transfer"
-    "EXTERNAL_TRANSFER" -> "Transfer"; "LOAN_REPAYMENT" -> "Loan repayment"; "CREDIT_CARD_REPAYMENT" -> "Credit card repayment"
-    "CASH_WITHDRAWAL" -> "Cash withdrawal"; "BANK_COMMISSION" -> "Bank commission"; "REVERSAL" -> "Reversal / cancellation"
+    "EXPENSE" -> tr("Expense"); "INCOME" -> tr("Income"); "REFUND" -> tr("Refund"); "INTERNAL_TRANSFER" -> tr("Internal transfer")
+    "EXTERNAL_TRANSFER" -> tr("Transfer"); "LOAN_REPAYMENT" -> tr("Loan repayment"); "CREDIT_CARD_REPAYMENT" -> tr("Credit card repayment")
+    "CASH_WITHDRAWAL" -> tr("Cash withdrawal"); "BANK_COMMISSION" -> tr("Bank commission"); "REVERSAL" -> tr("Reversal / cancellation")
     else -> type
 }
 
 fun statusLabel(s: String): String = when (s) {
-    "PENDING" -> "Pending"; "CONFIRMED" -> "Confirmed"; "DECLINED" -> "Declined"; "CANCELLED" -> "Cancelled"; "REVERSED" -> "Reversed"
-    "PARTIALLY_REFUNDED" -> "Partially refunded"; "FULLY_REFUNDED" -> "Fully refunded"; else -> s
+    "PENDING" -> tr("Pending"); "CONFIRMED" -> tr("Confirmed"); "DECLINED" -> tr("Declined"); "CANCELLED" -> tr("Cancelled"); "REVERSED" -> tr("Reversed")
+    "PARTIALLY_REFUNDED" -> tr("Partially refunded"); "FULLY_REFUNDED" -> tr("Fully refunded"); else -> s
 }
 
 @Composable
@@ -244,6 +246,6 @@ fun copyToClipboard(): (String) -> Unit {
     val ctx = LocalContext.current
     return { s ->
         val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
-        cm.setPrimaryClip(android.content.ClipData.newPlainText("MyFinance", s))
+        cm.setPrimaryClip(android.content.ClipData.newPlainText(tr("MyFinance"), s))
     }
 }

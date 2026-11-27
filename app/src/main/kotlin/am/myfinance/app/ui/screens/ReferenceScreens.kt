@@ -1,5 +1,7 @@
 package am.myfinance.app.ui.screens
 
+import am.myfinance.core.i18n.tr
+
 import am.myfinance.app.ui.common.BackTopBar
 import am.myfinance.app.ui.common.LocalRegional
 import am.myfinance.app.ui.common.TransactionListItem
@@ -91,39 +93,39 @@ class ReferenceViewModel @Inject constructor(val ref: ReferenceRepository, priva
     val merchants = ref.merchants.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val rates = ref.rates.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val sources = ref.sources.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    fun saveCategory(c: CategoryEntity) = act("Saved") { ref.saveCategory(c) }
-    fun archiveCategory(id: Long) = act("Category archived (history kept)") { ref.archiveCategory(id) }
-    fun saveSub(s: SubcategoryEntity) = act("Saved") { ref.saveSubcategory(s) }
-    fun saveGroup(g: ExpenseGroupEntity) = act("Saved") { ref.saveGroup(g) }
-    fun saveCard(c: PaymentCardEntity) = act("Card saved") { ref.saveCard(c) }
-    fun deleteCard(id: Long) = act("Card removed") { ref.deleteCard(id) }
-    fun saveRule(r: CategorizationRuleEntity) = act("Rule saved — applies to new transactions") { ref.saveRule(r) }
-    fun deleteRule(id: Long) = act("Rule deleted") { ref.deleteRule(id) }
-    fun saveMerchant(m: MerchantEntity) = act("Merchant saved") { ref.saveMerchant(m) }
-    fun saveRate(cur: String, rate: String, from: LocalDate) = act("Rate saved — transactions re-converted") { ref.saveRate(cur, rate, from.toEpochDay()) }
-    fun deleteRate(id: Long) = act("Rate removed") { ref.deleteRate(id) }
+    fun saveCategory(c: CategoryEntity) = act(tr("Saved")) { ref.saveCategory(c) }
+    fun archiveCategory(id: Long) = act(tr("Category archived (history kept)")) { ref.archiveCategory(id) }
+    fun saveSub(s: SubcategoryEntity) = act(tr("Saved")) { ref.saveSubcategory(s) }
+    fun saveGroup(g: ExpenseGroupEntity) = act(tr("Saved")) { ref.saveGroup(g) }
+    fun saveCard(c: PaymentCardEntity) = act(tr("Card saved")) { ref.saveCard(c) }
+    fun deleteCard(id: Long) = act(tr("Card removed")) { ref.deleteCard(id) }
+    fun saveRule(r: CategorizationRuleEntity) = act(tr("Rule saved — applies to new transactions")) { ref.saveRule(r) }
+    fun deleteRule(id: Long) = act(tr("Rule deleted")) { ref.deleteRule(id) }
+    fun saveMerchant(m: MerchantEntity) = act(tr("Merchant saved")) { ref.saveMerchant(m) }
+    fun saveRate(cur: String, rate: String, from: LocalDate) = act(tr("Rate saved — transactions re-converted")) { ref.saveRate(cur, rate, from.toEpochDay()) }
+    fun deleteRate(id: Long) = act(tr("Rate removed")) { ref.deleteRate(id) }
 }
 
 private val palette = listOf(0xFF43A047, 0xFFFB8C00, 0xFF1E88E5, 0xFF6D4C41, 0xFFD81B60, 0xFF3949AB, 0xFF8E24AA, 0xFFE53935, 0xFFFFB300, 0xFF00897B, 0xFF7CB342, 0xFF546E7A)
 
 @Composable
-private fun Fab(onClick: () -> Unit) = FloatingActionButton(onClick = onClick) { Icon(Icons.Filled.Add, "Add") }
+private fun Fab(onClick: () -> Unit) = FloatingActionButton(onClick = onClick) { Icon(Icons.Filled.Add, tr("Add")) }
 
 @Composable
 fun CardsScreen(nav: NavHostController, vm: ReferenceViewModel = hiltViewModel()) {
     val cards by vm.cards.collectAsStateWithLifecycle()
     var edit by remember { mutableStateOf<PaymentCardEntity?>(null) }
     val snack = remember { SnackbarHostState() }; CollectMessages(vm, snack)
-    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar("Payment cards", { nav.popBackStack() }) },
+    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar(tr("Payment cards"), { nav.popBackStack() }) },
         floatingActionButton = { Fab { edit = PaymentCardEntity(0, "", null, "", "AMD", "DEBIT", "", true) } }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { Text("Only the last 4 digits are stored — never the full number or CVV. Cards let MyFinance match notifications from different apps and auto-link transfers between your own cards.", style = MaterialTheme.typography.bodySmall) }
-            if (cards.isEmpty()) item { EmptyState(Icons.Filled.CreditCard, "No cards", "Add your cards to improve matching.") }
+            item { Text(tr("Only the last 4 digits are stored — never the full number or CVV. Cards let MyFinance match notifications from different apps and auto-link transfers between your own cards."), style = MaterialTheme.typography.bodySmall) }
+            if (cards.isEmpty()) item { EmptyState(Icons.Filled.CreditCard, tr("No cards"), tr("Add your cards to improve matching.")) }
             items(cards, key = { it.id }) { c ->
                 SectionCard(Modifier.clickable { edit = c }) {
                     Text("${c.name} •${c.lastFour}", style = MaterialTheme.typography.titleMedium)
                     Text(listOfNotNull(c.bankName, c.cardType.lowercase(), c.currency, if (c.active) null else "inactive", if (c.isOwn) "own" else null).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { nav.navigate("transactions?filter=card:${c.id}") }) { Text("Transactions") }
+                    TextButton(onClick = { nav.navigate("transactions?filter=card:${c.id}") }) { Text(tr("Transactions")) }
                 }
             }
         }
@@ -134,21 +136,21 @@ fun CardsScreen(nav: NavHostController, vm: ReferenceViewModel = hiltViewModel()
         var cur by remember { mutableStateOf(c.currency) }; var type by remember { mutableStateOf(c.cardType) }; var active by remember { mutableStateOf(c.active) }
         var pkgs by remember { mutableStateOf(c.sourcePackages.split(',').filter { it.isNotBlank() }.toSet()) }
         var del by remember { mutableStateOf(false) }
-        AlertDialog(onDismissRequest = { edit = null }, title = { Text(if (c.id == 0L) "Add card" else "Edit card") }, text = {
+        AlertDialog(onDismissRequest = { edit = null }, title = { Text(if (c.id == 0L) tr("Add card") else tr("Edit card")) }, text = {
             Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
-                OutlinedTextField(bank, { bank = it }, label = { Text("Bank") }, singleLine = true)
-                OutlinedTextField(last, { last = it.filter(Char::isDigit).take(4) }, label = { Text("Last 4 digits") }, singleLine = true)
-                OutlinedTextField(cur, { cur = it.uppercase().take(3) }, label = { Text("Currency") }, singleLine = true)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("DEBIT", "CREDIT", "PREPAID", "VIRTUAL").forEach { t -> FilterChip(type == t, { type = t }, { Text(t.lowercase()) }) } }
-                Text("Notifications from these apps belong to this card:", style = MaterialTheme.typography.labelMedium)
+                OutlinedTextField(name, { name = it }, label = { Text(tr("Name")) }, singleLine = true)
+                OutlinedTextField(bank, { bank = it }, label = { Text(tr("Bank")) }, singleLine = true)
+                OutlinedTextField(last, { last = it.filter(Char::isDigit).take(4) }, label = { Text(tr("Last 4 digits")) }, singleLine = true)
+                OutlinedTextField(cur, { cur = it.uppercase().take(3) }, label = { Text(tr("Currency")) }, singleLine = true)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("DEBIT", "CREDIT", "PREPAID", "VIRTUAL").forEach { t -> FilterChip(type == t, { type = t }, { Text(tr(t.lowercase())) }) } }
+                Text(tr("Notifications from these apps belong to this card:"), style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { sources.forEach { s -> FilterChip(s.packageName in pkgs, { pkgs = if (s.packageName in pkgs) pkgs - s.packageName else pkgs + s.packageName }, { Text(s.label) }) } }
-                Row(verticalAlignment = Alignment.CenterVertically) { Switch(active, { active = it }); Text("  Active") }
-                if (c.id != 0L) TextButton(onClick = { del = true }) { Text("Remove card", color = MaterialTheme.colorScheme.error) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Switch(active, { active = it }); Text(tr("  Active")) }
+                if (c.id != 0L) TextButton(onClick = { del = true }) { Text(tr("Remove card"), color = MaterialTheme.colorScheme.error) }
             }
-        }, confirmButton = { TextButton(onClick = { vm.saveCard(c.copy(name = name, bankName = bank.ifBlank { null }, lastFour = last, currency = cur, cardType = type, active = active, sourcePackages = pkgs.joinToString(","))); edit = null }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { edit = null }) { Text("Cancel") } })
-        if (del) ConfirmDialog("Remove card?", "Transactions keep their card digits but lose the link.", "Remove", { vm.deleteCard(c.id); edit = null }, { del = false }, destructive = true)
+        }, confirmButton = { TextButton(onClick = { vm.saveCard(c.copy(name = name, bankName = bank.ifBlank { null }, lastFour = last, currency = cur, cardType = type, active = active, sourcePackages = pkgs.joinToString(","))); edit = null }) { Text(tr("Save")) } },
+            dismissButton = { TextButton(onClick = { edit = null }) { Text(tr("Cancel")) } })
+        if (del) ConfirmDialog(tr("Remove card?"), tr("Transactions keep their card digits but lose the link."), tr("Remove"), { vm.deleteCard(c.id); edit = null }, { del = false }, destructive = true)
     }
 }
 
@@ -160,7 +162,7 @@ fun CategoriesScreen(nav: NavHostController, vm: ReferenceViewModel = hiltViewMo
     var edit by remember { mutableStateOf<CategoryEntity?>(null) }
     var addSubTo by remember { mutableStateOf<CategoryEntity?>(null) }
     val snack = remember { SnackbarHostState() }; CollectMessages(vm, snack)
-    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar("Categories", { nav.popBackStack() }) },
+    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar(tr("Categories"), { nav.popBackStack() }) },
         floatingActionButton = { Fab { edit = CategoryEntity(0, "", null, "category", palette.random(), false, false, false, 1000, null) } }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 88.dp)) {
             items(cats, key = { it.id }) { c ->
@@ -170,7 +172,7 @@ fun CategoriesScreen(nav: NavHostController, vm: ReferenceViewModel = hiltViewMo
                         Column(Modifier.weight(1f)) {
                             Text(categoryLabel(c)); Text(listOfNotNull(if (c.essential) "essential" else "discretionary", groups.firstOrNull { it.id == c.defaultGroupId }?.let { "→ " + it.name }).joinToString(" · "), style = MaterialTheme.typography.labelSmall)
                         }
-                        TextButton(onClick = { addSubTo = c }) { Text("+ sub") }
+                        TextButton(onClick = { addSubTo = c }) { Text(tr("+ sub")) }
                     }
                     subs.filter { it.categoryId == c.id }.forEach { s -> Text("   • ${s.name}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 50.dp)) }
                 }
@@ -180,24 +182,24 @@ fun CategoriesScreen(nav: NavHostController, vm: ReferenceViewModel = hiltViewMo
     edit?.let { c ->
         var name by remember { mutableStateOf(if (c.id == 0L) "" else c.name) }; var icon by remember { mutableStateOf(c.iconKey) }; var color by remember { mutableStateOf(c.colorArgb) }
         var essential by remember { mutableStateOf(c.essential) }; var group by remember { mutableStateOf(c.defaultGroupId) }; var archive by remember { mutableStateOf(false) }
-        AlertDialog(onDismissRequest = { edit = null }, title = { Text(if (c.id == 0L) "New category" else "Edit category") }, text = {
+        AlertDialog(onDismissRequest = { edit = null }, title = { Text(if (c.id == 0L) tr("New category") else tr("Edit category")) }, text = {
             Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
+                OutlinedTextField(name, { name = it }, label = { Text(tr("Name")) }, singleLine = true)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { CategoryIcons.keys.forEach { k -> Column(Modifier.clickable { icon = k }.padding(2.dp)) { IconBadge(CategoryIcons.of(k), if (k == icon) Color(color) else MaterialTheme.colorScheme.outline, size = 34) } } }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { palette.forEach { p -> Column(Modifier.clickable { color = p }.padding(2.dp)) { IconBadge(CategoryIcons.of(icon), Color(p), size = if (p == color) 34 else 26) } } }
-                Row(verticalAlignment = Alignment.CenterVertically) { Switch(essential, { essential = it }); Text("  Essential (needs)") }
-                Text("Default expense group", style = MaterialTheme.typography.labelMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FilterChip(group == null, { group = null }, { Text("None") }); groups.forEach { g -> FilterChip(group == g.id, { group = g.id }, { Text(groupLabel(g)) }) } }
-                if (c.id != 0L && c.systemKey != "uncategorized") TextButton(onClick = { archive = true }) { Text("Archive category", color = MaterialTheme.colorScheme.error) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Switch(essential, { essential = it }); Text(tr("  Essential (needs)")) }
+                Text(tr("Default expense group"), style = MaterialTheme.typography.labelMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FilterChip(group == null, { group = null }, { Text(tr("None")) }); groups.forEach { g -> FilterChip(group == g.id, { group = g.id }, { Text(groupLabel(g)) }) } }
+                if (c.id != 0L && c.systemKey != "uncategorized") TextButton(onClick = { archive = true }) { Text(tr("Archive category"), color = MaterialTheme.colorScheme.error) }
             }
-        }, confirmButton = { TextButton(onClick = { vm.saveCategory(c.copy(name = name.ifBlank { c.name }, iconKey = icon, colorArgb = color, essential = essential, defaultGroupId = group)); edit = null }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { edit = null }) { Text("Cancel") } })
-        if (archive) ConfirmDialog("Archive category?", "It disappears from pickers. Existing transactions keep it.", "Archive", { vm.archiveCategory(c.id); edit = null }, { archive = false })
+        }, confirmButton = { TextButton(onClick = { vm.saveCategory(c.copy(name = name.ifBlank { c.name }, iconKey = icon, colorArgb = color, essential = essential, defaultGroupId = group)); edit = null }) { Text(tr("Save")) } },
+            dismissButton = { TextButton(onClick = { edit = null }) { Text(tr("Cancel")) } })
+        if (archive) ConfirmDialog(tr("Archive category?"), tr("It disappears from pickers. Existing transactions keep it."), tr("Archive"), { vm.archiveCategory(c.id); edit = null }, { archive = false })
     }
     addSubTo?.let { c ->
         var name by remember { mutableStateOf("") }
-        AlertDialog(onDismissRequest = { addSubTo = null }, title = { Text("Subcategory of ${c.name}") }, text = { OutlinedTextField(name, { name = it }, singleLine = true) },
-            confirmButton = { TextButton(onClick = { vm.saveSub(SubcategoryEntity(0, c.id, name)); addSubTo = null }) { Text("Add") } })
+        AlertDialog(onDismissRequest = { addSubTo = null }, title = { Text(tr("Subcategory of %1\$s", c.name)) }, text = { OutlinedTextField(name, { name = it }, singleLine = true) },
+            confirmButton = { TextButton(onClick = { vm.saveSub(SubcategoryEntity(0, c.id, name)); addSubTo = null }) { Text(tr("Add")) } })
     }
 }
 
@@ -206,19 +208,19 @@ fun GroupsScreen(nav: NavHostController, vm: ReferenceViewModel = hiltViewModel(
     val groups by vm.groups.collectAsStateWithLifecycle()
     var edit by remember { mutableStateOf<ExpenseGroupEntity?>(null) }
     val snack = remember { SnackbarHostState() }; CollectMessages(vm, snack)
-    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar("Expense groups", { nav.popBackStack() }) }, floatingActionButton = { Fab { edit = ExpenseGroupEntity(0, "", null, palette.random(), false) } }) { padding ->
+    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar(tr("Expense groups"), { nav.popBackStack() }) }, floatingActionButton = { Fab { edit = ExpenseGroupEntity(0, "", null, palette.random(), false) } }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { Text("Each transaction belongs to one group. Analytics shows separate and combined totals; budgets can target a group.", style = MaterialTheme.typography.bodySmall) }
+            item { Text(tr("Each transaction belongs to one group. Analytics shows separate and combined totals; budgets can target a group."), style = MaterialTheme.typography.bodySmall) }
             items(groups, key = { it.id }) { g ->
-                SectionCard(Modifier.clickable { edit = g }) { Text(groupLabel(g), style = MaterialTheme.typography.titleMedium); TextButton(onClick = { nav.navigate("transactions?filter=group:${g.id}") }) { Text("Transactions") } }
+                SectionCard(Modifier.clickable { edit = g }) { Text(groupLabel(g), style = MaterialTheme.typography.titleMedium); TextButton(onClick = { nav.navigate("transactions?filter=group:${g.id}") }) { Text(tr("Transactions")) } }
             }
         }
     }
     edit?.let { g ->
         var name by remember { mutableStateOf(g.name) }
-        AlertDialog(onDismissRequest = { edit = null }, title = { Text(if (g.id == 0L) "New group" else "Rename group") }, text = { OutlinedTextField(name, { name = it }, singleLine = true) },
-            confirmButton = { TextButton(onClick = { vm.saveGroup(g.copy(name = name)); edit = null }) { Text("Save") } },
-            dismissButton = { if (g.id != 0L) TextButton(onClick = { vm.saveGroup(g.copy(archived = true)); edit = null }) { Text("Archive") } })
+        AlertDialog(onDismissRequest = { edit = null }, title = { Text(if (g.id == 0L) tr("New group") else tr("Rename group")) }, text = { OutlinedTextField(name, { name = it }, singleLine = true) },
+            confirmButton = { TextButton(onClick = { vm.saveGroup(g.copy(name = name)); edit = null }) { Text(tr("Save")) } },
+            dismissButton = { if (g.id != 0L) TextButton(onClick = { vm.saveGroup(g.copy(archived = true)); edit = null }) { Text(tr("Archive")) } })
     }
 }
 
@@ -229,18 +231,18 @@ fun RulesScreen(nav: NavHostController, vm: ReferenceViewModel = hiltViewModel()
     val groups by vm.groups.collectAsStateWithLifecycle()
     var edit by remember { mutableStateOf<CategorizationRuleEntity?>(null) }
     val snack = remember { SnackbarHostState() }; CollectMessages(vm, snack)
-    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar("Categorization rules", { nav.popBackStack() }) },
+    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar(tr("Categorization rules"), { nav.popBackStack() }) },
         floatingActionButton = { Fab { edit = CategorizationRuleEntity(0, "", "", CategorizationRule.MatchMode.CONTAINS, null, null, null, null, null, null, cats.firstOrNull()?.id ?: 0, null, null, 100, true, false, 0) } }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { Text("Rules run first (highest priority wins) and only affect NEW transactions. To re-categorize history, correct a transaction and choose a scope.", style = MaterialTheme.typography.bodySmall) }
-            if (rules.isEmpty()) item { EmptyState(Icons.Filled.Rule, "No rules", "Rules are created when you correct categories, or add them here.") }
+            item { Text(tr("Rules run first (highest priority wins) and only affect NEW transactions. To re-categorize history, correct a transaction and choose a scope."), style = MaterialTheme.typography.bodySmall) }
+            if (rules.isEmpty()) item { EmptyState(Icons.Filled.Rule, tr("No rules"), tr("Rules are created when you correct categories, or add them here.")) }
             items(rules, key = { it.id }) { r ->
                 SectionCard(Modifier.clickable { edit = r }) {
-                    Text(r.name.ifBlank { "Rule #${r.id}" }, style = MaterialTheme.typography.titleSmall)
-                    Text(listOfNotNull(r.merchantPattern?.let { "merchant ${r.matchMode.name.lowercase()} “$it”" }, r.descriptionContains?.let { "text contains “$it”" },
+                    Text(r.name.ifBlank { tr("Rule #%1\$s", r.id) }, style = MaterialTheme.typography.titleSmall)
+                    Text(listOfNotNull(r.merchantPattern?.let { tr("merchant %1\$s “%2\$s”", r.matchMode.name.lowercase(), it) }, r.descriptionContains?.let { tr("text contains “%1\$s”", it) },
                         r.minAmountMinor?.let { "≥ ${it / 100}" }, r.maxAmountMinor?.let { "≤ ${it / 100}" }, r.currency, r.transactionType?.let { typeLabel(it.name) }).joinToString(" · ") +
                         " → ${categoryLabel(cats.firstOrNull { it.id == r.categoryId })}" + (r.expenseGroupId?.let { gid -> " / " + (groups.firstOrNull { it.id == gid }?.name ?: "") } ?: ""), style = MaterialTheme.typography.bodySmall)
-                    Text("priority ${r.priority} · ${if (r.active) "active" else "inactive"}${if (r.createdFromCorrection) " · learned from your correction" else ""}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("priority %1\$s · %2\$s%3\$s", r.priority, if (r.active) "active" else "inactive", if (r.createdFromCorrection) tr(" · learned from your correction") else ""), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -250,25 +252,25 @@ fun RulesScreen(nav: NavHostController, vm: ReferenceViewModel = hiltViewModel()
         var desc by remember { mutableStateOf(r.descriptionContains ?: "") }; var min by remember { mutableStateOf(r.minAmountMinor?.let { (it / 100).toString() } ?: "") }
         var max by remember { mutableStateOf(r.maxAmountMinor?.let { (it / 100).toString() } ?: "") }; var type by remember { mutableStateOf(r.transactionType) }
         var cat by remember { mutableStateOf(r.categoryId) }; var group by remember { mutableStateOf(r.expenseGroupId) }; var prio by remember { mutableStateOf(r.priority.toString()) }; var active by remember { mutableStateOf(r.active) }
-        AlertDialog(onDismissRequest = { edit = null }, title = { Text(if (r.id == 0L) "New rule" else "Edit rule") }, text = {
+        AlertDialog(onDismissRequest = { edit = null }, title = { Text(if (r.id == 0L) tr("New rule") else tr("Edit rule")) }, text = {
             Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
-                OutlinedTextField(pattern, { pattern = it }, label = { Text("Merchant") }, singleLine = true)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { CategorizationRule.MatchMode.entries.forEach { m -> FilterChip(mode == m, { mode = m }, { Text(m.name.lowercase().replace('_', ' ')) }) } }
-                OutlinedTextField(desc, { desc = it }, label = { Text("Description contains") }, singleLine = true)
+                OutlinedTextField(name, { name = it }, label = { Text(tr("Name")) }, singleLine = true)
+                OutlinedTextField(pattern, { pattern = it }, label = { Text(tr("Merchant")) }, singleLine = true)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { CategorizationRule.MatchMode.entries.forEach { m -> FilterChip(mode == m, { mode = m }, { Text(tr(m.name.lowercase().replace('_', ' '))) }) } }
+                OutlinedTextField(desc, { desc = it }, label = { Text(tr("Description contains")) }, singleLine = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(min, { min = it.filter(Char::isDigit) }, Modifier.weight(1f), label = { Text("Min amount") }, singleLine = true)
-                    OutlinedTextField(max, { max = it.filter(Char::isDigit) }, Modifier.weight(1f), label = { Text("Max amount") }, singleLine = true)
+                    OutlinedTextField(min, { min = it.filter(Char::isDigit) }, Modifier.weight(1f), label = { Text(tr("Min amount")) }, singleLine = true)
+                    OutlinedTextField(max, { max = it.filter(Char::isDigit) }, Modifier.weight(1f), label = { Text(tr("Max amount")) }, singleLine = true)
                 }
-                Text("Transaction type", style = MaterialTheme.typography.labelMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FilterChip(type == null, { type = null }, { Text("Any") }); TransactionType.entries.forEach { t -> FilterChip(type == t, { type = t }, { Text(typeLabel(t.name)) }) } }
-                Text("Category", style = MaterialTheme.typography.labelMedium)
+                Text(tr("Transaction type"), style = MaterialTheme.typography.labelMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FilterChip(type == null, { type = null }, { Text(tr("Any")) }); TransactionType.entries.forEach { t -> FilterChip(type == t, { type = t }, { Text(typeLabel(t.name)) }) } }
+                Text(tr("Category"), style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { cats.forEach { c -> FilterChip(cat == c.id, { cat = c.id }, { Text(categoryLabel(c)) }) } }
-                Text("Expense group (optional)", style = MaterialTheme.typography.labelMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FilterChip(group == null, { group = null }, { Text("Default") }); groups.forEach { g -> FilterChip(group == g.id, { group = g.id }, { Text(groupLabel(g)) }) } }
-                OutlinedTextField(prio, { prio = it.filter(Char::isDigit).take(4) }, label = { Text("Priority (higher first)") }, singleLine = true)
-                Row(verticalAlignment = Alignment.CenterVertically) { Switch(active, { active = it }); Text("  Active") }
-                if (r.id != 0L) TextButton(onClick = { vm.deleteRule(r.id); edit = null }) { Text("Delete rule", color = MaterialTheme.colorScheme.error) }
+                Text(tr("Expense group (optional)"), style = MaterialTheme.typography.labelMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FilterChip(group == null, { group = null }, { Text(tr("Default")) }); groups.forEach { g -> FilterChip(group == g.id, { group = g.id }, { Text(groupLabel(g)) }) } }
+                OutlinedTextField(prio, { prio = it.filter(Char::isDigit).take(4) }, label = { Text(tr("Priority (higher first)")) }, singleLine = true)
+                Row(verticalAlignment = Alignment.CenterVertically) { Switch(active, { active = it }); Text(tr("  Active")) }
+                if (r.id != 0L) TextButton(onClick = { vm.deleteRule(r.id); edit = null }) { Text(tr("Delete rule"), color = MaterialTheme.colorScheme.error) }
             }
         }, confirmButton = {
             TextButton(onClick = {
@@ -276,8 +278,8 @@ fun RulesScreen(nav: NavHostController, vm: ReferenceViewModel = hiltViewModel()
                     minAmountMinor = min.toLongOrNull()?.times(100), maxAmountMinor = max.toLongOrNull()?.times(100), transactionType = type, categoryId = cat, expenseGroupId = group,
                     priority = prio.toIntOrNull() ?: 100, active = active))
                 edit = null
-            }) { Text("Save") }
-        }, dismissButton = { TextButton(onClick = { edit = null }) { Text("Cancel") } })
+            }) { Text(tr("Save")) }
+        }, dismissButton = { TextButton(onClick = { edit = null }) { Text(tr("Cancel")) } })
     }
 }
 
@@ -285,13 +287,13 @@ fun RulesScreen(nav: NavHostController, vm: ReferenceViewModel = hiltViewModel()
 fun MerchantsScreen(nav: NavHostController, vm: ReferenceViewModel = hiltViewModel()) {
     val merchants by vm.merchants.collectAsStateWithLifecycle()
     var q by remember { mutableStateOf("") }
-    Scaffold(topBar = { BackTopBar("Merchants", { nav.popBackStack() }) }) { padding ->
+    Scaffold(topBar = { BackTopBar(tr("Merchants"), { nav.popBackStack() }) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
-            item { OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth().padding(16.dp), placeholder = { Text("Search merchants") }, singleLine = true) }
-            if (merchants.isEmpty()) item { EmptyState(Icons.Filled.Store, "No merchants yet", "Merchants are created automatically from transactions.") }
+            item { OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth().padding(16.dp), placeholder = { Text(tr("Search merchants")) }, singleLine = true) }
+            if (merchants.isEmpty()) item { EmptyState(Icons.Filled.Store, tr("No merchants yet"), tr("Merchants are created automatically from transactions.")) }
             items(merchants.filter { q.isBlank() || it.shown.contains(q, true) || it.normalizedName.contains(q, true) }, key = { it.id }) { m ->
                 Column(Modifier.fillMaxWidth().clickable { nav.navigate("merchant/${m.id}") }.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                    Text(m.shown); Text("original: ${m.originalName} · key: ${m.normalizedName}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(m.shown); Text(tr("original: %1\$s · key: %2\$s", m.originalName, m.normalizedName), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -307,7 +309,7 @@ class MerchantDetailViewModel @Inject constructor(handle: SavedStateHandle, db: 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val transactions = merchant.flatMapLatest { m -> if (m == null) flowOf(emptyList()) else query.observe(TransactionFilter(merchantKey = m.normalizedName), 300) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val categories = ref.categories.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    fun save(m: MerchantEntity) = act("Saved") { ref.saveMerchant(m) }
+    fun save(m: MerchantEntity) = act(tr("Saved")) { ref.saveMerchant(m) }
 }
 
 @Composable
@@ -316,7 +318,7 @@ fun MerchantDetailScreen(nav: NavHostController, id: Long, vm: MerchantDetailVie
     val txs by vm.transactions.collectAsStateWithLifecycle()
     val cats by vm.categories.collectAsStateWithLifecycle()
     val snack = remember { SnackbarHostState() }; CollectMessages(vm, snack)
-    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar(m?.shown ?: "Merchant", { nav.popBackStack() }) }) { padding ->
+    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar(m?.shown ?: tr("Merchant"), { nav.popBackStack() }) }) { padding ->
         val merchant = m ?: return@Scaffold
         var display by remember(merchant.id) { mutableStateOf(merchant.displayName ?: "") }
         var notes by remember(merchant.id) { mutableStateOf(merchant.notes ?: "") }
@@ -324,16 +326,16 @@ fun MerchantDetailScreen(nav: NavHostController, id: Long, vm: MerchantDetailVie
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
             item {
                 SectionCard(Modifier.padding(16.dp)) {
-                    Text("Original: ${merchant.originalName}", style = MaterialTheme.typography.bodySmall); Text("Normalized: ${merchant.normalizedName}", style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(display, { display = it }, Modifier.fillMaxWidth(), label = { Text("Display name") }, singleLine = true)
-                    OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(), label = { Text("Notes") })
-                    Text("Default category (new transactions)", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FilterChip(cat == null, { cat = null }, { Text("None") }); cats.forEach { c -> FilterChip(cat == c.id, { cat = c.id }, { Text(categoryLabel(c)) }) } }
-                    TextButton(onClick = { vm.save(merchant.copy(displayName = display.ifBlank { null }, notes = notes.ifBlank { null }, defaultCategoryId = cat)) }) { Text("Save") }
-                    Text("Different spellings are NOT merged automatically — rename or add a rule if two names are the same business.", style = MaterialTheme.typography.labelSmall)
+                    Text(tr("Original: %1\$s", merchant.originalName), style = MaterialTheme.typography.bodySmall); Text(tr("Normalized: %1\$s", merchant.normalizedName), style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(display, { display = it }, Modifier.fillMaxWidth(), label = { Text(tr("Display name")) }, singleLine = true)
+                    OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(), label = { Text(tr("Notes")) })
+                    Text(tr("Default category (new transactions)"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FilterChip(cat == null, { cat = null }, { Text(tr("None")) }); cats.forEach { c -> FilterChip(cat == c.id, { cat = c.id }, { Text(categoryLabel(c)) }) } }
+                    TextButton(onClick = { vm.save(merchant.copy(displayName = display.ifBlank { null }, notes = notes.ifBlank { null }, defaultCategoryId = cat)) }) { Text(tr("Save")) }
+                    Text(tr("Different spellings are NOT merged automatically — rename or add a rule if two names are the same business."), style = MaterialTheme.typography.labelSmall)
                 }
             }
-            item { Text("History (${txs.size})", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleMedium) }
+            item { Text(tr("History (%1\$s)", txs.size), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleMedium) }
             items(txs, key = { it.id }) { t -> TransactionListItem(t) { nav.navigate("transaction/${t.id}") } }
         }
     }
@@ -345,17 +347,17 @@ fun RatesScreen(nav: NavHostController, vm: ReferenceViewModel = hiltViewModel()
     val rs = LocalRegional.current
     var adding by remember { mutableStateOf(false) }
     val snack = remember { SnackbarHostState() }; CollectMessages(vm, snack)
-    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar("Exchange rates", { nav.popBackStack() }) }, floatingActionButton = { Fab { adding = true } }) { padding ->
+    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar(tr("Exchange rates"), { nav.popBackStack() }) }, floatingActionButton = { Fab { adding = true } }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
-                Text("Primary currency: ${rs.primaryCurrency}. Original amounts are always kept. Foreign transactions are converted ONLY with rates you enter here " +
-                    "(the latest rate effective on or before the transaction date; rounding half-even to minor units). Without a rate, they're shown separately and excluded from totals.", style = MaterialTheme.typography.bodySmall)
+                Text(tr("Primary currency: %1\$s. Original amounts are always kept. Foreign transactions are converted ONLY with rates you enter here ", rs.primaryCurrency) +
+                    tr("(the latest rate effective on or before the transaction date; rounding half-even to minor units). Without a rate, they're shown separately and excluded from totals."), style = MaterialTheme.typography.bodySmall)
             }
             items(rates, key = { it.id }) { r ->
                 SectionCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) { Text("1 ${r.currency} = ${r.rateToPrimary} ${rs.primaryCurrency}", style = MaterialTheme.typography.titleSmall); Text("from ${rs.dateFormatter.format(LocalDate.ofEpochDay(r.effectiveFromEpochDay))}", style = MaterialTheme.typography.bodySmall) }
-                        TextButton(onClick = { vm.deleteRate(r.id) }) { Text("Remove") }
+                        Column(Modifier.weight(1f)) { Text("1 ${r.currency} = ${r.rateToPrimary} ${rs.primaryCurrency}", style = MaterialTheme.typography.titleSmall); Text(tr("from %1\$s", rs.dateFormatter.format(LocalDate.ofEpochDay(r.effectiveFromEpochDay))), style = MaterialTheme.typography.bodySmall) }
+                        TextButton(onClick = { vm.deleteRate(r.id) }) { Text(tr("Remove")) }
                     }
                 }
             }
@@ -364,13 +366,13 @@ fun RatesScreen(nav: NavHostController, vm: ReferenceViewModel = hiltViewModel()
     if (adding) {
         var cur by remember { mutableStateOf("USD") }; var rate by remember { mutableStateOf("") }; var from by remember { mutableStateOf(LocalDate.of(2000, 1, 1)) }
         var pick by remember { mutableStateOf(false) }
-        AlertDialog(onDismissRequest = { adding = false }, title = { Text("Add exchange rate") }, text = {
+        AlertDialog(onDismissRequest = { adding = false }, title = { Text(tr("Add exchange rate")) }, text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(cur, { cur = it.uppercase().take(3) }, label = { Text("Currency") }, singleLine = true)
-                OutlinedTextField(rate, { rate = it }, label = { Text("1 $cur = ? ${rs.primaryCurrency}") }, singleLine = true)
-                TextButton(onClick = { pick = true }) { Text("Effective from ${rs.dateFormatter.format(from)}") }
+                OutlinedTextField(cur, { cur = it.uppercase().take(3) }, label = { Text(tr("Currency")) }, singleLine = true)
+                OutlinedTextField(rate, { rate = it }, label = { Text("1 ${cur} = ? ${rs.primaryCurrency}") }, singleLine = true)
+                TextButton(onClick = { pick = true }) { Text(tr("Effective from %1\$s", rs.dateFormatter.format(from))) }
             }
-        }, confirmButton = { TextButton(onClick = { vm.saveRate(cur, rate, from); adding = false }) { Text("Save") } }, dismissButton = { TextButton(onClick = { adding = false }) { Text("Cancel") } })
+        }, confirmButton = { TextButton(onClick = { vm.saveRate(cur, rate, from); adding = false }) { Text(tr("Save")) } }, dismissButton = { TextButton(onClick = { adding = false }) { Text(tr("Cancel")) } })
         if (pick) am.myfinance.app.ui.common.DatePickerButtonDialog(from, { from = it }, { pick = false })
     }
 }

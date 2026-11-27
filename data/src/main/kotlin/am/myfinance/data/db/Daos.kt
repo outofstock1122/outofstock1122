@@ -26,6 +26,8 @@ data class TransactionRow(
     val categoryName: String?,
     val categoryColor: Long?,
     val categoryIcon: String?,
+    val categoryKey: String?,
+    val categoryRenamed: Boolean?,
     val cardName: String?,
     val cardSuffix: String?,
     val type: String,
@@ -49,7 +51,7 @@ const val COUNTED = "accountingKind IN ('EXPENSE','EXPENSE_REDUCTION') AND prima
 const val ROW_SELECT = """
     SELECT t.id, t.amountMinor, t.currency, t.primaryAmountMinor, t.merchantRaw,
            COALESCE(m.displayName, m.originalName) AS merchantDisplay, t.description, t.occurredAt,
-           t.categoryId, c.name AS categoryName, c.colorArgb AS categoryColor, c.iconKey AS categoryIcon,
+           t.categoryId, c.name AS categoryName, c.colorArgb AS categoryColor, c.iconKey AS categoryIcon, c.systemKey AS categoryKey, c.renamed AS categoryRenamed,
            pc.name AS cardName, t.cardSuffix, t.type, t.direction, t.status, t.accountingKind, t.dedupStatus,
            t.excluded, t.incomplete, t.notes,
            (SELECT COUNT(*) FROM raw_notifications r WHERE r.transactionId = t.id) AS sourceCount

@@ -1,5 +1,7 @@
 package am.myfinance.ui.charts
 
+import am.myfinance.core.i18n.tr
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -54,7 +56,7 @@ fun BarChart(
     var selected by remember(values) { mutableStateOf<Int?>(null) }
     val max = maxOf(1L, values.maxOrNull() ?: 0L, secondary?.maxOrNull() ?: 0L)
     val grid = MaterialTheme.colorScheme.outlineVariant
-    Column(modifier.semantics { contentDescription = "Bar chart with ${values.size} values" }) {
+    Column(modifier.semantics { contentDescription = tr("Bar chart with %1\$s values", values.size) }) {
         Box(Modifier.fillMaxWidth().height(22.dp)) {
             selected?.let { i -> Text("${labels.getOrElse(i) { "" }}: ${valueText(values[i])}" + (secondary?.let { " / ${valueText(it[i])}" } ?: ""), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
@@ -100,7 +102,7 @@ fun DonutChart(slices: List<ChartSlice>, centerTitle: String, centerValue: Strin
     val track = MaterialTheme.colorScheme.surfaceVariant
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(150.dp).semantics { contentDescription = "Donut chart, $centerTitle $centerValue" }) {
+            Canvas(Modifier.size(150.dp).semantics { contentDescription = tr("Donut chart, %1\$s %2\$s", centerTitle, centerValue) }) {
                 val stroke = 22.dp.toPx()
                 val d = size.minDimension - stroke
                 val tl = Offset((size.width - d) / 2, (size.height - d) / 2)
@@ -127,7 +129,7 @@ fun DonutChart(slices: List<ChartSlice>, centerTitle: String, centerValue: Strin
                     Text("${(s.value * 100 / total)}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            if (positive.size > maxLegend) Text("+${positive.size - maxLegend} more", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (positive.size > maxLegend) Text(tr("+%1\$s more", positive.size - maxLegend), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

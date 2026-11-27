@@ -1,5 +1,7 @@
 package am.myfinance.app.ui.screens
 
+import am.myfinance.core.i18n.tr
+
 import am.myfinance.app.ui.common.BackTopBar
 import am.myfinance.app.ui.common.DatePickerButtonDialog
 import am.myfinance.app.ui.common.LocalRegional
@@ -84,16 +86,16 @@ class EditTransactionViewModel @Inject constructor(handle: SavedStateHandle, pri
         )
     }
 
-    fun save(f: TxForm, zone: java.time.ZoneId, onDone: () -> Unit) = act(if (id == 0L) "Transaction added" else "Saved") {
-        val amount = AmountParser.parse(f.amount) ?: throw am.myfinance.data.repo.ValidationException("Enter a valid amount")
-        val cur = CurrencyCode.ofOrNull(f.currency) ?: throw am.myfinance.data.repo.ValidationException("Invalid currency code")
-        val time = runCatching { LocalTime.parse(f.time) }.getOrElse { throw am.myfinance.data.repo.ValidationException("Time must be HH:mm") }
+    fun save(f: TxForm, zone: java.time.ZoneId, onDone: () -> Unit) = act(if (id == 0L) tr("Transaction added") else tr("Saved")) {
+        val amount = AmountParser.parse(f.amount) ?: throw am.myfinance.data.repo.ValidationException(tr("Enter a valid amount"))
+        val cur = CurrencyCode.ofOrNull(f.currency) ?: throw am.myfinance.data.repo.ValidationException(tr("Invalid currency code"))
+        val time = runCatching { LocalTime.parse(f.time) }.getOrElse { throw am.myfinance.data.repo.ValidationException(tr("Time must be HH:mm")) }
         val at = f.date.atTime(time).atZone(zone).toInstant().toEpochMilli()
         if (id == 0L) {
             service.addManual(ManualTransaction(amount, cur.code, f.merchant, at, f.type, f.direction, f.status, f.categoryId, null, f.groupId, f.cardId, f.notes.ifBlank { null }))
         } else {
             val minor = Money.of(amount, cur).minor
-            service.edit(id, "Edited") {
+            service.edit(id, tr("Edited")) {
                 it.copy(amountMinor = minor, currency = cur.code, merchantRaw = f.merchant.ifBlank { null }, occurredAt = at, timeSource = if (at != it.occurredAt) TimeSource.MANUAL else it.timeSource,
                     type = f.type, direction = f.direction, status = f.status, categoryId = f.categoryId, expenseGroupId = f.groupId, cardId = f.cardId, notes = f.notes.ifBlank { null })
             }
@@ -115,47 +117,47 @@ fun EditTransactionScreen(nav: NavHostController, id: Long, vm: EditTransactionV
     val snack = remember { SnackbarHostState() }
     CollectMessages(vm, snack)
 
-    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar(if (id == 0L) "Add transaction" else "Edit transaction", { nav.popBackStack() }) }) { padding ->
+    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar(if (id == 0L) tr("Add transaction") else tr("Edit transaction"), { nav.popBackStack() }) }) { padding ->
         val form = f ?: return@Scaffold
         fun upd(x: TxForm) { f = x }
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(form.amount, { upd(form.copy(amount = it)) }, Modifier.weight(2f), label = { Text("Amount") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), textStyle = MaterialTheme.typography.headlineSmall)
-                OutlinedTextField(form.currency, { upd(form.copy(currency = it.uppercase().take(3))) }, Modifier.weight(1f), label = { Text("Currency") }, singleLine = true)
+                OutlinedTextField(form.amount, { upd(form.copy(amount = it)) }, Modifier.weight(2f), label = { Text(tr("Amount")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), textStyle = MaterialTheme.typography.headlineSmall)
+                OutlinedTextField(form.currency, { upd(form.copy(currency = it.uppercase().take(3))) }, Modifier.weight(1f), label = { Text(tr("Currency")) }, singleLine = true)
             }
-            OutlinedTextField(form.merchant, { upd(form.copy(merchant = it)) }, Modifier.fillMaxWidth(), label = { Text("Merchant / description") }, singleLine = true)
+            OutlinedTextField(form.merchant, { upd(form.copy(merchant = it)) }, Modifier.fillMaxWidth(), label = { Text(tr("Merchant / description")) }, singleLine = true)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { pickDate = true }, Modifier.weight(1f)) { Text(form.date.format(rs.dateFormatter)) }
-                OutlinedTextField(form.time, { upd(form.copy(time = it)) }, Modifier.weight(1f), label = { Text("Time (HH:mm)") }, singleLine = true)
+                OutlinedTextField(form.time, { upd(form.copy(time = it)) }, Modifier.weight(1f), label = { Text(tr("Time (HH:mm)")) }, singleLine = true)
             }
-            Text("Type", style = MaterialTheme.typography.titleSmall)
+            Text(tr("Type"), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TransactionType.entries.filter { it != TransactionType.REVERSAL }.forEach { t -> FilterChip(form.type == t, { upd(form.copy(type = t, direction = AccountingRules.defaultDirection(t))) }, { Text(typeLabel(t.name)) }) }
             }
             if (form.type in setOf(TransactionType.EXTERNAL_TRANSFER, TransactionType.INTERNAL_TRANSFER)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(form.direction == Direction.DEBIT, { upd(form.copy(direction = Direction.DEBIT)) }, { Text("Outgoing") })
-                    FilterChip(form.direction == Direction.CREDIT, { upd(form.copy(direction = Direction.CREDIT)) }, { Text("Incoming") })
+                    FilterChip(form.direction == Direction.DEBIT, { upd(form.copy(direction = Direction.DEBIT)) }, { Text(tr("Outgoing")) })
+                    FilterChip(form.direction == Direction.CREDIT, { upd(form.copy(direction = Direction.CREDIT)) }, { Text(tr("Incoming")) })
                 }
             }
-            Text("Status", style = MaterialTheme.typography.titleSmall)
+            Text(tr("Status"), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { TransactionStatus.entries.forEach { s -> FilterChip(form.status == s, { upd(form.copy(status = s)) }, { Text(statusLabel(s.name)) }) } }
-            Text("Category", style = MaterialTheme.typography.titleSmall)
+            Text(tr("Category"), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(form.categoryId == null, { upd(form.copy(categoryId = null)) }, { Text(if (id == 0L) "Auto" else "None") })
+                FilterChip(form.categoryId == null, { upd(form.copy(categoryId = null)) }, { Text(if (id == 0L) tr("Auto") else tr("None")) })
                 cats.filter { it.systemKey != "uncategorized" }.forEach { c -> FilterChip(form.categoryId == c.id, { upd(form.copy(categoryId = c.id)) }, { Text(categoryLabel(c)) }) }
             }
-            Text("Expense group", style = MaterialTheme.typography.titleSmall)
+            Text(tr("Expense group"), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { groups.forEach { g -> FilterChip(form.groupId == g.id, { upd(form.copy(groupId = g.id)) }, { Text(groupLabel(g)) }) } }
             if (cards.isNotEmpty()) {
-                Text("Card", style = MaterialTheme.typography.titleSmall)
+                Text(tr("Card"), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(form.cardId == null, { upd(form.copy(cardId = null)) }, { Text("None") })
+                    FilterChip(form.cardId == null, { upd(form.copy(cardId = null)) }, { Text(tr("None")) })
                     cards.forEach { c -> FilterChip(form.cardId == c.id, { upd(form.copy(cardId = c.id)) }, { Text("${c.name} •${c.lastFour}") }) }
                 }
             }
-            OutlinedTextField(form.notes, { upd(form.copy(notes = it)) }, Modifier.fillMaxWidth(), label = { Text("Notes") }, minLines = 2)
-            Button(onClick = { vm.save(form, rs.zoneId) { nav.popBackStack() } }, Modifier.fillMaxWidth()) { Text(if (id == 0L) "Add" else "Save") }
+            OutlinedTextField(form.notes, { upd(form.copy(notes = it)) }, Modifier.fillMaxWidth(), label = { Text(tr("Notes")) }, minLines = 2)
+            Button(onClick = { vm.save(form, rs.zoneId) { nav.popBackStack() } }, Modifier.fillMaxWidth()) { Text(if (id == 0L) tr("Add") else tr("Save")) }
         }
         if (pickDate) DatePickerButtonDialog(form.date, { upd(form.copy(date = it)) }, { pickDate = false })
     }

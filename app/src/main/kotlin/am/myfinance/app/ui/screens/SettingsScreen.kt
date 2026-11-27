@@ -1,5 +1,7 @@
 package am.myfinance.app.ui.screens
 
+import am.myfinance.core.i18n.tr
+
 import am.myfinance.app.R
 import am.myfinance.app.service.PaymentNotificationListener
 import am.myfinance.app.ui.common.RootTopBar
@@ -55,31 +57,31 @@ fun SettingsScreen(nav: NavHostController, vm: SettingsHubViewModel = hiltViewMo
     Scaffold(modifier = Modifier.nestedScroll(scroll.nestedScrollConnection), topBar = { RootTopBar(stringResource(R.string.nav_settings), scroll) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
-                Group("Payment detection", listOf(
-                    { SettingsRow(Icons.Filled.NotificationsActive, "Monitored apps & notification access", if (access) "Access granted" else "Access OFF — tap to enable", onClick = { nav.navigate("sources") }) },
-                    { SettingsRow(Icons.Filled.BatteryChargingFull, "Background reliability (Samsung)", "Battery settings so detection keeps working", onClick = { nav.navigate("battery") }) },
-                    { SettingsRow(Icons.Filled.BugReport, "Parser diagnostics & custom parsers", "Recent notifications, failures, test a message", badge = counts?.failedParses, onClick = { nav.navigate("parsers") }) },
-                    { SettingsRow(Icons.Filled.FactCheck, stringResource(R.string.data_quality), "Duplicates, refunds, reversals, transfers", badge = counts?.total, onClick = { nav.navigate("quality") }) },
+                Group(tr("Payment detection"), listOf(
+                    { SettingsRow(Icons.Filled.NotificationsActive, tr("Monitored apps & notification access"), if (access) tr("Access granted") else tr("Access OFF — tap to enable"), onClick = { nav.navigate("sources") }) },
+                    { SettingsRow(Icons.Filled.BatteryChargingFull, tr("Background reliability (Samsung)"), tr("Battery settings so detection keeps working"), onClick = { nav.navigate("battery") }) },
+                    { SettingsRow(Icons.Filled.BugReport, tr("Parser diagnostics & custom parsers"), tr("Recent notifications, failures, test a message"), badge = counts?.failedParses, onClick = { nav.navigate("parsers") }) },
+                    { SettingsRow(Icons.Filled.FactCheck, stringResource(R.string.data_quality), tr("Duplicates, refunds, reversals, transfers"), badge = counts?.total, onClick = { nav.navigate("quality") }) },
                 ))
-                Group("Organization", listOf(
-                    { SettingsRow(Icons.Filled.Category, "Categories & subcategories", onClick = { nav.navigate("categories") }) },
-                    { SettingsRow(Icons.Filled.Rule, "Categorization rules", "Merchant, amount and type rules", onClick = { nav.navigate("rules") }) },
-                    { SettingsRow(Icons.Filled.Store, "Merchants", "Names, default categories, notes", onClick = { nav.navigate("merchants") }) },
-                    { SettingsRow(Icons.Filled.CreditCard, "Payment cards", "Last 4 digits only", onClick = { nav.navigate("cards") }) },
-                    { SettingsRow(Icons.Filled.Groups, "Expense groups", "Personal, family, children, car, household…", onClick = { nav.navigate("groups") }) },
-                    { SettingsRow(Icons.Filled.CurrencyExchange, "Currencies & exchange rates", "Explicit rates only", onClick = { nav.navigate("rates") }) },
-                    { SettingsRow(Icons.Filled.Repeat, "Recurring payments", onClick = { nav.navigate("recurring") }) },
+                Group(tr("Organization"), listOf(
+                    { SettingsRow(Icons.Filled.Category, tr("Categories & subcategories"), onClick = { nav.navigate("categories") }) },
+                    { SettingsRow(Icons.Filled.Rule, tr("Categorization rules"), tr("Merchant, amount and type rules"), onClick = { nav.navigate("rules") }) },
+                    { SettingsRow(Icons.Filled.Store, tr("Merchants"), tr("Names, default categories, notes"), onClick = { nav.navigate("merchants") }) },
+                    { SettingsRow(Icons.Filled.CreditCard, tr("Payment cards"), tr("Last 4 digits only"), onClick = { nav.navigate("cards") }) },
+                    { SettingsRow(Icons.Filled.Groups, tr("Expense groups"), tr("Personal, family, children, car, household…"), onClick = { nav.navigate("groups") }) },
+                    { SettingsRow(Icons.Filled.CurrencyExchange, tr("Currencies & exchange rates"), tr("Explicit rates only"), onClick = { nav.navigate("rates") }) },
+                    { SettingsRow(Icons.Filled.Repeat, tr("Recurring payments"), onClick = { nav.navigate("recurring") }) },
                 ))
-                Group("AI (optional)", listOf(
-                    { SettingsRow(Icons.Filled.AutoAwesome, "AI settings & privacy", "Disabled by default", onClick = { nav.navigate("ai") }) },
-                    { SettingsRow(Icons.Filled.Chat, stringResource(R.string.assistant), "Ask questions about your spending", onClick = { nav.navigate("assistant") }) },
-                    { SettingsRow(Icons.Filled.Lightbulb, "AI & audit findings", "Review suggestions", badge = counts?.openAiFindings, onClick = { nav.navigate("findings") }) },
+                Group(tr("AI (optional)"), listOf(
+                    { SettingsRow(Icons.Filled.AutoAwesome, tr("AI settings & privacy"), tr("Disabled by default"), onClick = { nav.navigate("ai") }) },
+                    { SettingsRow(Icons.Filled.Chat, stringResource(R.string.assistant), tr("Ask questions about your spending"), onClick = { nav.navigate("assistant") }) },
+                    { SettingsRow(Icons.Filled.Lightbulb, tr("AI & audit findings"), tr("Review suggestions"), badge = counts?.openAiFindings, onClick = { nav.navigate("findings") }) },
                 ))
-                Group("Data & security", listOf(
-                    { SettingsRow(Icons.Filled.Backup, "Backup, restore & export", onClick = { nav.navigate("backup") }) },
-                    { SettingsRow(Icons.Filled.Fingerprint, "Security & privacy", "App lock, data deletion", onClick = { nav.navigate("security") }) },
-                    { SettingsRow(Icons.Filled.Tune, "Preferences", "Language, currency, timezone, theme, accounting rules", onClick = { nav.navigate("preferences") }) },
-                    { SettingsRow(Icons.Filled.Info, "About & user guide", onClick = { nav.navigate("about") }) },
+                Group(tr("Data & security"), listOf(
+                    { SettingsRow(Icons.Filled.Backup, tr("Backup, restore & export"), onClick = { nav.navigate("backup") }) },
+                    { SettingsRow(Icons.Filled.Fingerprint, tr("Security & privacy"), tr("App lock, data deletion"), onClick = { nav.navigate("security") }) },
+                    { SettingsRow(Icons.Filled.Tune, tr("Preferences"), tr("Language, currency, timezone, theme, accounting rules"), onClick = { nav.navigate("preferences") }) },
+                    { SettingsRow(Icons.Filled.Info, tr("About & user guide"), onClick = { nav.navigate("about") }) },
                 ))
             }
         }

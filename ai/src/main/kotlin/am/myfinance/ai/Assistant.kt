@@ -37,7 +37,7 @@ class Assistant(
                 return askWithAi(q, gw)
             } catch (e: AiException) {
                 val local = askLocally(q)
-                return local.copy(warning = "AI unavailable (${e.message}); showing results computed on the device.")
+                return local.copy(warning = am.myfinance.core.i18n.tr("AI unavailable (%1\$s); showing results computed on the device.", e.message))
             }
         }
         return askLocally(q)
@@ -47,8 +47,7 @@ class Assistant(
         val calls = LocalIntentRouter.route(question)
         if (calls.isEmpty()) {
             return AssistantAnswer(
-                "I can answer questions about spending, categories, groups, merchants, recurring payments and suspicious transactions. " +
-                    "Try: “How much did I spend on groceries this month?”",
+                am.myfinance.core.i18n.tr("I can answer questions about spending, categories, groups, merchants, recurring payments and suspicious transactions. Try: “How much did I spend on groceries this month?”"),
                 emptyList(), aiWorded = false,
             )
         }
@@ -87,7 +86,7 @@ class Assistant(
         } else {
             AssistantAnswer(
                 results.joinToString("\n\n") { it.text }, results, aiWorded = false,
-                warning = "The AI answer contained numbers not found in your data (${ungrounded.take(3).joinToString()}), so verified results are shown instead.",
+                warning = am.myfinance.core.i18n.tr("The AI answer contained numbers not found in your data (%1\$s), so verified results are shown instead.", ungrounded.take(3).joinToString()),
             )
         }
     }

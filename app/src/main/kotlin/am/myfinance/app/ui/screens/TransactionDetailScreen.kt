@@ -1,5 +1,7 @@
 package am.myfinance.app.ui.screens
 
+import am.myfinance.core.i18n.tr
+
 import am.myfinance.app.ui.common.BackTopBar
 import am.myfinance.app.ui.common.LocalRegional
 import am.myfinance.app.ui.common.categoryLabel
@@ -98,22 +100,22 @@ class TransactionDetailViewModel @Inject constructor(
     val cards = ref.cards.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     suspend fun preview(catId: Long, scope: CorrectionScope): CategoryChangePreview = service.previewCategoryChange(id, catId, scope)
-    fun applyCategory(catId: Long, scope: CorrectionScope) = act("Category updated") { service.applyCategoryChange(id, catId, null, scope) }
-    fun setGroup(groupId: Long?) = act { service.edit(id, "Expense group changed") { it.copy(expenseGroupId = groupId) } }
-    fun setExcluded(v: Boolean) = act(if (v) "Excluded from totals" else "Included in totals") { service.setExcluded(id, v) }
-    fun delete(onDone: () -> Unit) = act("Deleted") { service.delete(id); onDone() }
-    fun separate(rawId: Long) = act("Separated into a new transaction") { service.separate(id, rawId) }
-    fun resolveDuplicate(dup: Boolean) = act(if (dup) "Merged as duplicate" else "Kept as separate purchase") { service.resolveDuplicate(id, dup) }
-    fun merge(otherId: Long) = act("Merged") { service.merge(id, otherId) }
-    fun linkRefund(originalId: Long) = act("Refund linked") { service.linkRefund(id, originalId) }
-    fun unlinkRefund() = act("Refund unlinked") { service.unlinkRefund(id) }
-    fun resolveReversal(originalId: Long) = act("Original payment marked reversed") { service.resolveReversal(id, originalId) }
-    fun linkTransfer(otherId: Long) = act("Linked as internal transfer") { service.linkTransfer(id, otherId) }
-    fun markInternal() = act("Marked as internal transfer") { service.markInternalTransfer(id) }
-    fun unlinkTransfer() = act("Transfer unlinked") { service.unlinkTransfer(id) }
-    fun markRecurring() = act("Marked as recurring") { recurring.markRecurring(id) }
-    fun note(text: String) = act("Note saved") { service.edit(id, "Note edited") { it.copy(notes = text.ifBlank { null }) } }
-    fun recheck() = act { val r = ai.recheck(id); say(r.error?.let { "Re-check: $it" } ?: "Re-check done: ${r.findings} finding(s)") }
+    fun applyCategory(catId: Long, scope: CorrectionScope) = act(tr("Category updated")) { service.applyCategoryChange(id, catId, null, scope) }
+    fun setGroup(groupId: Long?) = act { service.edit(id, tr("Expense group changed")) { it.copy(expenseGroupId = groupId) } }
+    fun setExcluded(v: Boolean) = act(if (v) tr("Excluded from totals") else tr("Included in totals")) { service.setExcluded(id, v) }
+    fun delete(onDone: () -> Unit) = act(tr("Deleted")) { service.delete(id); onDone() }
+    fun separate(rawId: Long) = act(tr("Separated into a new transaction")) { service.separate(id, rawId) }
+    fun resolveDuplicate(dup: Boolean) = act(if (dup) tr("Merged as duplicate") else tr("Kept as separate purchase")) { service.resolveDuplicate(id, dup) }
+    fun merge(otherId: Long) = act(tr("Merged")) { service.merge(id, otherId) }
+    fun linkRefund(originalId: Long) = act(tr("Refund linked")) { service.linkRefund(id, originalId) }
+    fun unlinkRefund() = act(tr("Refund unlinked")) { service.unlinkRefund(id) }
+    fun resolveReversal(originalId: Long) = act(tr("Original payment marked reversed")) { service.resolveReversal(id, originalId) }
+    fun linkTransfer(otherId: Long) = act(tr("Linked as internal transfer")) { service.linkTransfer(id, otherId) }
+    fun markInternal() = act(tr("Marked as internal transfer")) { service.markInternalTransfer(id) }
+    fun unlinkTransfer() = act(tr("Transfer unlinked")) { service.unlinkTransfer(id) }
+    fun markRecurring() = act(tr("Marked as recurring")) { recurring.markRecurring(id) }
+    fun note(text: String) = act(tr("Note saved")) { service.edit(id, tr("Note edited")) { it.copy(notes = text.ifBlank { null }) } }
+    fun recheck() = act { val r = ai.recheck(id); say(r.error?.let { tr("Re-check: %1\$s", it) } ?: tr("Re-check done: %1\$s finding(s)", r.findings)) }
 
     /** Candidates for linking: same currency within a window, excluding self. */
     suspend fun candidates(window: Long, filter: (TransactionEntity) -> Boolean): List<TransactionEntity> {
@@ -144,14 +146,14 @@ fun TransactionDetailScreen(nav: NavHostController, id: Long, vm: TransactionDet
     Scaffold(
         snackbarHost = { SnackbarHost(snack) },
         topBar = {
-            BackTopBar("Transaction #$id", { nav.popBackStack() }) {
-                IconButton(onClick = { nav.navigate("edit?id=$id") }) { Icon(Icons.Filled.Edit, "Edit") }
-                IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, "Delete") }
+            BackTopBar(tr("Transaction #%1\$s", id), { nav.popBackStack() }) {
+                IconButton(onClick = { nav.navigate("edit?id=${id}") }) { Icon(Icons.Filled.Edit, tr("Edit")) }
+                IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, tr("Delete")) }
             }
         },
     ) { padding ->
         val tx = t
-        if (tx == null) { Text("This transaction no longer exists.", Modifier.padding(padding).padding(16.dp)); return@Scaffold }
+        if (tx == null) { Text(tr("This transaction no longer exists."), Modifier.padding(padding).padding(16.dp)); return@Scaffold }
         val cur = CurrencyCode.of(tx.currency)
         val cat = cats.firstOrNull { it.id == tx.categoryId }
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -168,79 +170,79 @@ fun TransactionDetailScreen(nav: NavHostController, id: Long, vm: TransactionDet
                     Spacer(Modifier.padding(6.dp))
                     MoneyText(if (tx.direction == Direction.CREDIT) tx.amountMinor else -tx.amountMinor, cur, style = MaterialTheme.typography.displaySmall, signed = tx.direction == Direction.CREDIT, positiveIsIncome = true)
                     if (tx.currency != rs.primaryCurrency.code) {
-                        Text(tx.primaryAmountMinor?.let { "≈ ${formatMinor(it, rs.primaryCurrency)} at rate ${tx.conversionRate}" } ?: "Not converted — no exchange rate configured for ${tx.currency}",
+                        Text(tx.primaryAmountMinor?.let { tr("≈ %1\$s at rate %2\$s", formatMinor(it, rs.primaryCurrency), tx.conversionRate) } ?: tr("Not converted — no exchange rate configured for %1\$s", tx.currency),
                             style = MaterialTheme.typography.bodySmall, color = if (tx.primaryAmountMinor == null) FinanceTheme.colors.warning else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(
-                        when (tx.accountingKind.name) { "EXPENSE" -> "Counted as expense"; "INCOME" -> "Counted as income"; "EXPENSE_REDUCTION" -> "Reduces expenses (refund)"; else -> "Not counted in totals" } +
-                            if (tx.excluded) " (excluded by you)" else if (tx.dedupStatus == DedupStatus.POSSIBLE_DUPLICATE) " (awaiting duplicate review)" else "",
+                        when (tx.accountingKind.name) { "EXPENSE" -> tr("Counted as expense"); "INCOME" -> tr("Counted as income"); "EXPENSE_REDUCTION" -> tr("Reduces expenses (refund)"); else -> tr("Not counted in totals") } +
+                            if (tx.excluded) tr(" (excluded by you)") else if (tx.dedupStatus == DedupStatus.POSSIBLE_DUPLICATE) tr(" (awaiting duplicate review)") else "",
                         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
                     )
                 }
             }
             if (tx.dedupStatus == DedupStatus.POSSIBLE_DUPLICATE) item {
-                SectionCard(title = "Possible duplicate") {
-                    Text("This looks like the same purchase as transaction #${tx.duplicateOfId}. It is not counted until you decide.", style = MaterialTheme.typography.bodyMedium)
+                SectionCard(title = tr("Possible duplicate")) {
+                    Text(tr("This looks like the same purchase as transaction #%1\$s. It is not counted until you decide.", tx.duplicateOfId), style = MaterialTheme.typography.bodyMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                        Button(onClick = { vm.resolveDuplicate(true) }) { Text("Same purchase — merge") }
-                        OutlinedButton(onClick = { vm.resolveDuplicate(false) }) { Text("Different purchase") }
+                        Button(onClick = { vm.resolveDuplicate(true) }) { Text(tr("Same purchase — merge")) }
+                        OutlinedButton(onClick = { vm.resolveDuplicate(false) }) { Text(tr("Different purchase")) }
                     }
-                    TextButton(onClick = { nav.navigate("transaction/${tx.duplicateOfId}") }) { Text("Open #${tx.duplicateOfId}") }
+                    TextButton(onClick = { nav.navigate("transaction/${tx.duplicateOfId}") }) { Text(tr("Open #%1\$s", tx.duplicateOfId)) }
                 }
             }
             item {
-                SectionCard(title = "Details") {
-                    DetailRow("Category", categoryLabel(cat) + (if (tx.categorySource.name != "NONE") " · ${tx.categorySource.name.lowercase()}${if (tx.categoryConfidence in 1..99) " ${tx.categoryConfidence}%" else ""}" else "")) { pickCategory = true }
-                    if (tx.categoryRuleId != null) DetailRow("Rule", "Applied by rule #${tx.categoryRuleId}") { nav.navigate("rules") }
-                    if (tx.categoryId == null && tx.suggestedCategoryId != null) DetailRow("Suggestion", categoryLabel(cats.firstOrNull { it.id == tx.suggestedCategoryId }) + " (low confidence, not applied)") { pickCategory = true }
-                    DetailRow("Expense group", groupLabel(groups.firstOrNull { it.id == tx.expenseGroupId })) { pickGroup = true }
-                    DetailRow("Status", statusLabel(tx.status.name))
-                    DetailRow("Card", tx.cardSuffix?.let { "•$it" } ?: "—") { nav.navigate("cards") }
-                    DetailRow("Merchant", tx.merchantRaw ?: "Unknown") { tx.merchantId?.let { nav.navigate("merchant/$it") } }
-                    DetailRow("Time source", tx.timeSource.name.lowercase().replace('_', ' ') + (tx.postedAt?.let { " · notified ${rs.formatDateTime(it)}" } ?: "") + (tx.settledAt?.let { " · settled ${rs.formatDateTime(it)}" } ?: ""))
-                    DetailRow("Deduplication", tx.dedupStatus.name.lowercase().replace('_', ' '))
-                    DetailRow("Origin", tx.origin.name.lowercase())
-                    if (tx.refundOfId != null) DetailRow("Refund of", "#${tx.refundOfId}") { nav.navigate("transaction/${tx.refundOfId}") }
-                    if (tx.reversalOfId != null) DetailRow("Reverses", "#${tx.reversalOfId}") { nav.navigate("transaction/${tx.reversalOfId}") }
-                    if (tx.transferPeerId != null) DetailRow("Transfer peer", "#${tx.transferPeerId}") { nav.navigate("transaction/${tx.transferPeerId}") }
-                    if (tx.incomplete) Text("Incomplete: the notification did not include a merchant name.", style = MaterialTheme.typography.bodySmall, color = FinanceTheme.colors.warning)
-                    DetailRow("Notes", tx.notes ?: "Add a note") { noteEdit = tx.notes ?: "" }
+                SectionCard(title = tr("Details")) {
+                    DetailRow(tr("Category"), categoryLabel(cat) + (if (tx.categorySource.name != "NONE") " · ${tr(tx.categorySource.name.lowercase().replace('_', ' '))}${if (tx.categoryConfidence in 1..99) " ${tx.categoryConfidence}%" else ""}" else "")) { pickCategory = true }
+                    if (tx.categoryRuleId != null) DetailRow(tr("Rule"), tr("Applied by rule #%1\$s", tx.categoryRuleId)) { nav.navigate("rules") }
+                    if (tx.categoryId == null && tx.suggestedCategoryId != null) DetailRow(tr("Suggestion"), categoryLabel(cats.firstOrNull { it.id == tx.suggestedCategoryId }) + tr(" (low confidence, not applied)")) { pickCategory = true }
+                    DetailRow(tr("Expense group"), groupLabel(groups.firstOrNull { it.id == tx.expenseGroupId })) { pickGroup = true }
+                    DetailRow(tr("Status"), statusLabel(tx.status.name))
+                    DetailRow(tr("Card"), tx.cardSuffix?.let { "•${it}" } ?: "—") { nav.navigate("cards") }
+                    DetailRow(tr("Merchant"), tx.merchantRaw ?: tr("Unknown")) { tx.merchantId?.let { nav.navigate("merchant/${it}") } }
+                    DetailRow(tr("Time source"), tr(tx.timeSource.name.lowercase().replace('_', ' ')) + (tx.postedAt?.let { tr(" · notified %1\$s", rs.formatDateTime(it)) } ?: "") + (tx.settledAt?.let { tr(" · settled %1\$s", rs.formatDateTime(it)) } ?: ""))
+                    DetailRow(tr("Deduplication"), tr(tx.dedupStatus.name.lowercase().replace('_', ' ')))
+                    DetailRow(tr("Origin"), tr(tx.origin.name.lowercase()))
+                    if (tx.refundOfId != null) DetailRow(tr("Refund of"), "#${tx.refundOfId}") { nav.navigate("transaction/${tx.refundOfId}") }
+                    if (tx.reversalOfId != null) DetailRow(tr("Reverses"), "#${tx.reversalOfId}") { nav.navigate("transaction/${tx.reversalOfId}") }
+                    if (tx.transferPeerId != null) DetailRow(tr("Transfer peer"), "#${tx.transferPeerId}") { nav.navigate("transaction/${tx.transferPeerId}") }
+                    if (tx.incomplete) Text(tr("Incomplete: the notification did not include a merchant name."), style = MaterialTheme.typography.bodySmall, color = FinanceTheme.colors.warning)
+                    DetailRow(tr("Notes"), tx.notes ?: tr("Add a note")) { noteEdit = tx.notes ?: "" }
                 }
             }
             item {
-                SectionCard(title = "Actions") {
+                SectionCard(title = tr("Actions")) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AssistChip({ vm.setExcluded(!tx.excluded) }, { Text(if (tx.excluded) "Include in totals" else "Exclude from totals") })
-                        AssistChip({ link = LinkMode.MERGE }, { Text("Merge with…") })
+                        AssistChip({ vm.setExcluded(!tx.excluded) }, { Text(if (tx.excluded) tr("Include in totals") else tr("Exclude from totals")) })
+                        AssistChip({ link = LinkMode.MERGE }, { Text(tr("Merge with…")) })
                         if (tx.type == TransactionType.REFUND) {
-                            if (tx.refundOfId == null) AssistChip({ link = LinkMode.REFUND }, { Text("Link to purchase…") }) else AssistChip({ vm.unlinkRefund() }, { Text("Unlink refund") })
+                            if (tx.refundOfId == null) AssistChip({ link = LinkMode.REFUND }, { Text(tr("Link to purchase…")) }) else AssistChip({ vm.unlinkRefund() }, { Text(tr("Unlink refund")) })
                         }
-                        if (tx.type == TransactionType.REVERSAL && tx.reversalOfId == null) AssistChip({ link = LinkMode.REVERSAL }, { Text("Choose cancelled payment…") })
+                        if (tx.type == TransactionType.REVERSAL && tx.reversalOfId == null) AssistChip({ link = LinkMode.REVERSAL }, { Text(tr("Choose cancelled payment…")) })
                         if (tx.transferPeerId == null) {
-                            AssistChip({ link = LinkMode.TRANSFER }, { Text("Link transfer pair…") })
-                            if (tx.type != TransactionType.INTERNAL_TRANSFER) AssistChip({ vm.markInternal() }, { Text("Mark internal transfer") })
-                        } else AssistChip({ vm.unlinkTransfer() }, { Text("Unlink transfer") })
-                        if (tx.recurringId == null) AssistChip({ vm.markRecurring() }, { Text("Mark recurring") })
-                        AssistChip({ vm.recheck() }, { Text("AI / local re-check") })
+                            AssistChip({ link = LinkMode.TRANSFER }, { Text(tr("Link transfer pair…")) })
+                            if (tx.type != TransactionType.INTERNAL_TRANSFER) AssistChip({ vm.markInternal() }, { Text(tr("Mark internal transfer")) })
+                        } else AssistChip({ vm.unlinkTransfer() }, { Text(tr("Unlink transfer")) })
+                        if (tx.recurringId == null) AssistChip({ vm.markRecurring() }, { Text(tr("Mark recurring")) })
+                        AssistChip({ vm.recheck() }, { Text(tr("AI / local re-check")) })
                     }
                 }
             }
-            item { Text("Notification sources (${sources.size})", style = MaterialTheme.typography.titleMedium) }
-            if (sources.isEmpty()) item { Text(if (tx.origin.name == "MANUAL") "Entered manually." else "No linked notifications.", style = MaterialTheme.typography.bodySmall) }
+            item { Text(tr("Notification sources (%1\$s)", sources.size), style = MaterialTheme.typography.titleMedium) }
+            if (sources.isEmpty()) item { Text(if (tx.origin.name == "MANUAL") tr("Entered manually.") else tr("No linked notifications."), style = MaterialTheme.typography.bodySmall) }
             items(sources, key = { it.id }) { s ->
                 SectionCard {
                     Text("${s.sourcePackage} · ${rs.formatDateTime(s.postedAt)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     s.title?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                     s.text?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                    Text("Parser ${s.parserId} (${s.parserConfidence ?: "–"}%) · ${s.parsedKind ?: ""} ${s.parsedAmount ?: ""} ${s.parsedCurrency ?: ""}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Parser %1\$s (%2\$s%%) · %3\$s %4\$s %5\$s", s.parserId, s.parserConfidence ?: "–", s.parsedKind ?: "", s.parsedAmount ?: "", s.parsedCurrency ?: ""), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     s.decisionLog?.let { Text(it, style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    if (sources.size > 1) TextButton(onClick = { vm.separate(s.id) }) { Text("Separate into its own transaction") }
+                    if (sources.size > 1) TextButton(onClick = { vm.separate(s.id) }) { Text(tr("Separate into its own transaction")) }
                 }
             }
-            item { Text("History", style = MaterialTheme.typography.titleMedium) }
+            item { Text(tr("History"), style = MaterialTheme.typography.titleMedium) }
             items(history, key = { it.id }) { h ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                    Text("${rs.formatDateTime(h.timestamp)} · ${h.changeType} · ${h.actor.name.lowercase()}", style = MaterialTheme.typography.labelMedium)
+                    Text("${rs.formatDateTime(h.timestamp)} · ${h.changeType} · ${tr(h.actor.name.lowercase())}", style = MaterialTheme.typography.labelMedium)
                     if (h.field != null) Text("${h.field}: ${h.oldValue ?: "∅"} → ${h.newValue ?: "∅"}", style = MaterialTheme.typography.bodySmall)
                     else if (h.newValue != null || h.oldValue != null) Text(h.newValue ?: h.oldValue!!, style = MaterialTheme.typography.bodySmall)
                     h.reason?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -250,14 +252,14 @@ fun TransactionDetailScreen(nav: NavHostController, id: Long, vm: TransactionDet
         }
 
         if (pickCategory) CategoryCorrectionDialog(vm, cats, tx) { pickCategory = false }
-        if (pickGroup) AlertDialog(onDismissRequest = { pickGroup = false }, confirmButton = {}, title = { Text("Expense group") }, text = {
+        if (pickGroup) AlertDialog(onDismissRequest = { pickGroup = false }, confirmButton = {}, title = { Text(tr("Expense group")) }, text = {
             Column { (listOf(null) + groups).forEach { g -> Text(groupLabel(g), Modifier.fillMaxWidth().clickable { vm.setGroup(g?.id); pickGroup = false }.padding(12.dp)) } }
         })
-        if (confirmDelete) ConfirmDialog("Delete transaction?", "It will be removed from all statistics. Its original notifications are kept (and won't recreate it). The deletion is recorded in the audit log.", "Delete", { vm.delete { nav.popBackStack() } }, { confirmDelete = false }, destructive = true)
+        if (confirmDelete) ConfirmDialog(tr("Delete transaction?"), tr("It will be removed from all statistics. Its original notifications are kept (and won't recreate it). The deletion is recorded in the audit log."), tr("Delete"), { vm.delete { nav.popBackStack() } }, { confirmDelete = false }, destructive = true)
         noteEdit?.let { n ->
             var text by remember { mutableStateOf(n) }
-            AlertDialog(onDismissRequest = { noteEdit = null }, title = { Text("Note") }, text = { OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth()) },
-                confirmButton = { TextButton(onClick = { vm.note(text); noteEdit = null }) { Text("Save") } }, dismissButton = { TextButton(onClick = { noteEdit = null }) { Text("Cancel") } })
+            AlertDialog(onDismissRequest = { noteEdit = null }, title = { Text(tr("Note")) }, text = { OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth()) },
+                confirmButton = { TextButton(onClick = { vm.note(text); noteEdit = null }) { Text(tr("Save")) } }, dismissButton = { TextButton(onClick = { noteEdit = null }) { Text(tr("Cancel")) } })
         }
         link?.let { mode -> LinkDialog(vm, tx, mode) { link = null } }
     }
@@ -266,8 +268,8 @@ fun TransactionDetailScreen(nav: NavHostController, id: Long, vm: TransactionDet
 @Composable
 private fun DetailRow(label: String, value: String, onClick: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 8.dp)) {
-        Text(label, Modifier.width(120.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (onClick != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+        Text(label, Modifier.weight(0.42f).padding(end = 10.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, Modifier.weight(0.58f), style = MaterialTheme.typography.bodyMedium, color = if (onClick != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -281,7 +283,7 @@ fun CategoryCorrectionDialog(vm: TransactionDetailViewModel, cats: List<Category
     fun refresh() { chosen?.let { c -> scopeScope.launch { preview = runCatching { vm.preview(c.id, scope) }.getOrNull() } } }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (chosen == null) "Choose category" else "Apply “${categoryLabel(chosen)}” to…") },
+        title = { Text(if (chosen == null) tr("Choose category") else tr("Apply “%1\$s” to…", categoryLabel(chosen))) },
         text = {
             if (chosen == null) {
                 LazyColumn(Modifier.heightIn(max = 420.dp)) {
@@ -292,12 +294,12 @@ fun CategoryCorrectionDialog(vm: TransactionDetailViewModel, cats: List<Category
                     }
                 }
             } else Column {
-                val merchant = tx.merchantRaw ?: "this merchant"
+                val merchant = tx.merchantRaw ?: tr("this merchant")
                 listOf(
-                    CorrectionScope.CURRENT_ONLY to "This transaction only",
-                    CorrectionScope.FUTURE to "This + future $merchant transactions (creates a rule)",
-                    CorrectionScope.SIMILAR_HISTORICAL to "This + past $merchant transactions not set manually",
-                    CorrectionScope.ALL_MATCHING to "Rule + ALL $merchant transactions (incl. manual)",
+                    CorrectionScope.CURRENT_ONLY to tr("This transaction only"),
+                    CorrectionScope.FUTURE to tr("This + future %1\$s transactions (creates a rule)", merchant),
+                    CorrectionScope.SIMILAR_HISTORICAL to tr("This + past %1\$s transactions not set manually", merchant),
+                    CorrectionScope.ALL_MATCHING to tr("Rule + ALL %1\$s transactions (incl. manual)", merchant),
                 ).forEach { (s, label) ->
                     Row(Modifier.fillMaxWidth().clickable { scope = s; refresh() }, verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(scope == s, { scope = s; refresh() }); Text(label, style = MaterialTheme.typography.bodyMedium)
@@ -305,14 +307,14 @@ fun CategoryCorrectionDialog(vm: TransactionDetailViewModel, cats: List<Category
                 }
                 preview?.let { p ->
                     Text(
-                        "Will change ${p.plan.updateIds.size} transaction(s)" + (if (p.affected.isNotEmpty()) ", including ${p.affected.size} older one(s)" else "") + (if (p.plan.createRule) " and create a rule for the future." else "."),
+                        tr("Will change %1\$s transaction(s)", p.plan.updateIds.size) + (if (p.affected.isNotEmpty()) tr(", including %1\$s older one(s)", p.affected.size) else "") + (if (p.plan.createRule) tr(" and create a rule for the future.") else "."),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp),
                     )
                 }
             }
         },
-        confirmButton = { if (chosen != null) TextButton(onClick = { vm.applyCategory(chosen!!.id, scope); onDismiss() }) { Text("Apply") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { if (chosen != null) TextButton(onClick = { vm.applyCategory(chosen!!.id, scope); onDismiss() }) { Text(tr("Apply")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -329,18 +331,18 @@ private fun LinkDialog(vm: TransactionDetailViewModel, tx: TransactionEntity, mo
         }
     }
     AlertDialog(
-        onDismissRequest = onDismiss, confirmButton = {}, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-        title = { Text(when (mode) { LinkMode.MERGE -> "Merge with (same amount)"; LinkMode.REFUND -> "Original purchase"; LinkMode.REVERSAL -> "Payment that was cancelled"; LinkMode.TRANSFER -> "Other side of the transfer" }) },
+        onDismissRequest = onDismiss, confirmButton = {}, dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
+        title = { Text(when (mode) { LinkMode.MERGE -> tr("Merge with (same amount)"); LinkMode.REFUND -> tr("Original purchase"); LinkMode.REVERSAL -> tr("Payment that was cancelled"); LinkMode.TRANSFER -> tr("Other side of the transfer") }) },
         text = {
             val l = list
-            if (l == null) Text("Loading…") else if (l.isEmpty()) Text("No matching transactions found.") else LazyColumn(Modifier.heightIn(max = 420.dp)) {
+            if (l == null) Text(tr("Loading…")) else if (l.isEmpty()) Text(tr("No matching transactions found.")) else LazyColumn(Modifier.heightIn(max = 420.dp)) {
                 items(l, key = { it.id }) { c ->
                     Column(Modifier.fillMaxWidth().clickable {
                         when (mode) { LinkMode.MERGE -> vm.merge(c.id); LinkMode.REFUND -> vm.linkRefund(c.id); LinkMode.REVERSAL -> vm.resolveReversal(c.id); LinkMode.TRANSFER -> vm.linkTransfer(c.id) }
                         onDismiss()
                     }.padding(vertical = 10.dp)) {
                         Text("#${c.id} · ${c.merchantRaw ?: typeLabel(c.type.name)}", style = MaterialTheme.typography.bodyMedium)
-                        Text("${rs.formatDateTime(c.occurredAt)} · ${formatMinor(c.amountMinor, CurrencyCode.of(c.currency))} · ${statusLabel(c.status.name)}${c.cardSuffix?.let { " · •$it" } ?: ""}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${rs.formatDateTime(c.occurredAt)} · ${formatMinor(c.amountMinor, CurrencyCode.of(c.currency))} · ${statusLabel(c.status.name)}${c.cardSuffix?.let { " · •${it}" } ?: ""}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

@@ -1,5 +1,7 @@
 package am.myfinance.app.ui.screens
 
+import am.myfinance.core.i18n.tr
+
 import am.myfinance.analytics.ReportMath
 import am.myfinance.app.R
 import am.myfinance.app.ui.common.LocalRegional
@@ -123,7 +125,7 @@ class AnalyticsViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    fun export(uri: Uri, xlsx: Boolean) = act(if (xlsx) "Excel report exported" else "CSV exported") {
+    fun export(uri: Uri, xlsx: Boolean) = act(if (xlsx) tr("Excel report exported") else tr("CSV exported")) {
         val r = report.value ?: return@act
         val rs = stats.regional()
         val rows = query.list(TransactionFilter(fromMillis = r.range.startMillis(rs), toMillisExclusive = r.range.endMillisExclusive(rs), sort = am.myfinance.data.repo.SortOrder.DATE_ASC))
@@ -132,14 +134,14 @@ class AnalyticsViewModel @Inject constructor(
                 if (xlsx) {
                     val c = rs.primaryCurrency
                     val summary = listOf(
-                        "Period" to "${rs.dateFormatter.format(r.range.start)} – ${rs.dateFormatter.format(r.range.endInclusive)}",
-                        "Expenses (net of refunds)" to formatMinor(r.totals.expenseMinor, c), "Refunds" to formatMinor(r.totals.refundsMinor, c),
-                        "Income" to formatMinor(r.totals.incomeMinor, c), "Net cash flow" to formatMinor(r.totals.netCashFlowMinor, c),
-                        "Transactions" to r.totals.transactionCount.toString(), "Unconverted foreign transactions (excluded)" to r.totals.unconvertedCount.toString(),
-                    ) + r.categories.map { "Category: ${it.label}" to formatMinor(it.amountMinor, c) }
+                        tr("Period") to "${rs.dateFormatter.format(r.range.start)} – ${rs.dateFormatter.format(r.range.endInclusive)}",
+                        tr("Expenses (net of refunds)") to formatMinor(r.totals.expenseMinor, c), tr("Refunds") to formatMinor(r.totals.refundsMinor, c),
+                        tr("Income") to formatMinor(r.totals.incomeMinor, c), tr("Net cash flow") to formatMinor(r.totals.netCashFlowMinor, c),
+                        tr("Transactions") to r.totals.transactionCount.toString(), tr("Unconverted foreign transactions (excluded)") to r.totals.unconvertedCount.toString(),
+                    ) + r.categories.map { tr("Category: %1\$s", it.label) to formatMinor(it.amountMinor, c) }
                     ReportExporter.xlsx(rows, rs, out, summary)
                 } else ReportExporter.csv(rows, rs, out)
-            } ?: throw IllegalStateException("Cannot open file")
+            } ?: throw IllegalStateException(tr("Cannot open file"))
         }
     }
 }
@@ -164,17 +166,17 @@ fun AnalyticsScreen(nav: NavHostController, vm: AnalyticsViewModel = hiltViewMod
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection), snackbarHost = { SnackbarHost(snack) },
         topBar = {
             RootTopBar(stringResource(R.string.nav_analytics), scroll) {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.FileDownload, "Export") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.FileDownload, tr("Export")) }
                 DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem({ Text("Export Excel (.xlsx)") }, { menu = false; xlsxLauncher.launch("MyFinance-report.xlsx") })
-                    DropdownMenuItem({ Text("Export CSV") }, { menu = false; csvLauncher.launch("MyFinance-transactions.csv") })
+                    DropdownMenuItem({ Text(tr("Export Excel (.xlsx)")) }, { menu = false; xlsxLauncher.launch("MyFinance-report.xlsx") })
+                    DropdownMenuItem({ Text(tr("Export CSV")) }, { menu = false; csvLauncher.launch("MyFinance-transactions.csv") })
                 }
             }
         },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { PeriodSelector(preset, custom, { p, c -> vm.preset.value = p; vm.custom.value = c }) }
-            item { Row(Modifier.padding(horizontal = 16.dp)) { FilterChip(compare, { vm.compare.value = !compare }, { Text("Compare with previous period") }) } }
+            item { Row(Modifier.padding(horizontal = 16.dp)) { FilterChip(compare, { vm.compare.value = !compare }, { Text(tr("Compare with previous period")) }) } }
             val rep = r
             if (rep == null) { item { androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)) }; return@LazyColumn }
             val t = rep.totals
@@ -189,23 +191,23 @@ fun AnalyticsScreen(nav: NavHostController, vm: AnalyticsViewModel = hiltViewMod
                         val sr = ReportMath.savingsRateBp(t.incomeMinor, t.expenseMinor)
                         androidx.compose.material3.Card(Modifier.weight(1f), shape = MaterialTheme.shapes.medium, colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                             Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                                Text("Savings rate", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(tr("Savings rate"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(sr?.let { "${it / 100}.${(kotlin.math.abs(it) % 100).toString().padStart(2, '0')}%" } ?: "—", style = MaterialTheme.typography.titleMedium)
-                                Text(if (sr == null) "No income data" else "of income saved", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(if (sr == null) tr("No income data") else tr("of income saved"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StatTile("Avg. transaction", ReportMath.averageMinor(t.grossExpenseMinor, t.transactionCount.toLong()), cur, Modifier.weight(1f))
-                        StatTile("Avg. per week", ReportMath.averageMinor(t.expenseMinor * 7, t.range.days), cur, Modifier.weight(1f))
+                        StatTile(tr("Avg. transaction"), ReportMath.averageMinor(t.grossExpenseMinor, t.transactionCount.toLong()), cur, Modifier.weight(1f))
+                        StatTile(tr("Avg. per week"), ReportMath.averageMinor(t.expenseMinor * 7, t.range.days), cur, Modifier.weight(1f))
                         StatTile(stringResource(R.string.avg_daily), t.averageDailyMinor, cur, Modifier.weight(1f))
                     }
-                    if (t.unconvertedCount > 0) Text("${t.unconvertedCount} foreign-currency transaction(s) without an exchange rate are not included. Add rates in Settings → Exchange rates.", style = MaterialTheme.typography.bodySmall, color = FinanceTheme.colors.warning)
-                    if (t.refundsMinor > 0) Text("Expenses are net of ${formatMinor(t.refundsMinor, cur)} in refunds (gross ${formatMinor(t.grossExpenseMinor, cur)}).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (t.unconvertedCount > 0) Text(tr("%1\$s foreign-currency transaction(s) without an exchange rate are not included. Add rates in Settings → Exchange rates.", t.unconvertedCount), style = MaterialTheme.typography.bodySmall, color = FinanceTheme.colors.warning)
+                    if (t.refundsMinor > 0) Text(tr("Expenses are net of %1\$s in refunds (gross %2\$s).", formatMinor(t.refundsMinor, cur), formatMinor(t.grossExpenseMinor, cur)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             item {
-                SectionCard(Modifier.padding(horizontal = 16.dp), title = if (rep.monthly.isNotEmpty()) "Monthly expenses vs income" else "Daily expenses") {
+                SectionCard(Modifier.padding(horizontal = 16.dp), title = if (rep.monthly.isNotEmpty()) tr("Monthly expenses vs income") else tr("Daily expenses")) {
                     if (rep.monthly.isNotEmpty()) BarChart(rep.monthly.map { it.expenseMinor }, rep.monthly.map { it.month.month.name.take(3) }, valueText = { formatMinor(it, cur) }, secondary = rep.monthly.map { it.incomeMinor }, secondaryColor = FinanceTheme.colors.income)
                     else {
                         val high = am.myfinance.analytics.CalendarStats.highSpendDays(rep.daily.associate { it.date to it.expenseMinor })
@@ -214,19 +216,19 @@ fun AnalyticsScreen(nav: NavHostController, vm: AnalyticsViewModel = hiltViewMod
                 }
             }
             if (rep.previous != null && rep.daily.size in 2..62 && rep.previousDaily.isNotEmpty()) item {
-                SectionCard(Modifier.padding(horizontal = 16.dp), title = "Cumulative: this vs previous period") {
+                SectionCard(Modifier.padding(horizontal = 16.dp), title = tr("Cumulative: this vs previous period")) {
                     fun cum(l: List<DayPoint>) = l.runningFold(0L) { a, d -> a + d.expenseMinor }.drop(1)
                     LineChart(listOf(cum(rep.daily), cum(rep.previousDaily)), listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.outline))
-                    Text("Current ${formatMinor(t.expenseMinor, cur)} · previous ${formatMinor(rep.previous.expenseMinor, cur)}", style = MaterialTheme.typography.bodySmall)
+                    Text(tr("Current %1\$s · previous %2\$s", formatMinor(t.expenseMinor, cur), formatMinor(rep.previous.expenseMinor, cur)), style = MaterialTheme.typography.bodySmall)
                 }
             }
             if (rep.categories.isNotEmpty()) item {
-                SectionCard(Modifier.padding(horizontal = 16.dp), title = "Spending by category") {
+                SectionCard(Modifier.padding(horizontal = 16.dp), title = tr("Spending by category")) {
                     DonutChart(rep.categories.mapIndexed { i, s -> ChartSlice(categoryLabel(s.key, s.label), s.amountMinor, s.colorArgb?.let { Color(it) } ?: palette[i % palette.size], formatMinor(s.amountMinor, cur)) }, stringResource(R.string.expenses), formatMinor(t.expenseMinor, cur))
                     Spacer(Modifier.height(12.dp))
                     val prev = rep.previousCategories.associateBy { it.id }
                     rep.categories.forEach { s ->
-                        Row(Modifier.fillMaxWidth().clickable { nav.navigate("transactions?filter=" + (s.id?.let { "category:$it" } ?: "uncategorized")) }.padding(vertical = 6.dp)) {
+                        Row(Modifier.fillMaxWidth().clickable { nav.navigate("transactions?filter=" + (s.id?.let { "category:${it}" } ?: "uncategorized")) }.padding(vertical = 6.dp)) {
                             Text(categoryLabel(s.key, s.label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                             prev[s.id]?.let { p -> Text(delta(s.amountMinor, p.amountMinor), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 8.dp)) }
                             MoneyText(s.amountMinor, cur, style = MaterialTheme.typography.bodyMedium)
@@ -235,35 +237,35 @@ fun AnalyticsScreen(nav: NavHostController, vm: AnalyticsViewModel = hiltViewMod
                 }
             }
             item {
-                SectionCard(Modifier.padding(horizontal = 16.dp), title = "Essential vs discretionary") {
+                SectionCard(Modifier.padding(horizontal = 16.dp), title = tr("Essential vs discretionary")) {
                     RankedBars(listOf(
-                        ChartSlice("Essential (needs)", rep.essentialMinor, MaterialTheme.colorScheme.primary, formatMinor(rep.essentialMinor, cur)),
-                        ChartSlice("Discretionary (wants)", rep.discretionaryMinor, MaterialTheme.colorScheme.tertiary, formatMinor(rep.discretionaryMinor, cur)),
+                        ChartSlice(tr("Essential (needs)"), rep.essentialMinor, MaterialTheme.colorScheme.primary, formatMinor(rep.essentialMinor, cur)),
+                        ChartSlice(tr("Discretionary (wants)"), rep.discretionaryMinor, MaterialTheme.colorScheme.tertiary, formatMinor(rep.discretionaryMinor, cur)),
                     ))
-                    Text("Based on each category's “essential” flag (editable in Categories).", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Based on each category's “essential” flag (editable in Categories)."), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (rep.groups.isNotEmpty()) item {
-                SectionCard(Modifier.padding(horizontal = 16.dp), title = "Personal, family & groups") {
+                SectionCard(Modifier.padding(horizontal = 16.dp), title = tr("Personal, family & groups")) {
                     RankedBars(rep.groups.mapIndexed { i, s -> ChartSlice(s.label, s.amountMinor, s.colorArgb?.let { Color(it) } ?: palette[i % palette.size], formatMinor(s.amountMinor, cur)) }) { i ->
-                        rep.groups[i].id?.let { nav.navigate("transactions?filter=group:$it") }
+                        rep.groups[i].id?.let { nav.navigate("transactions?filter=group:${it}") }
                     }
                 }
             }
             if (rep.merchants.isNotEmpty()) item {
-                SectionCard(Modifier.padding(horizontal = 16.dp), title = "Top merchants") {
+                SectionCard(Modifier.padding(horizontal = 16.dp), title = tr("Top merchants")) {
                     RankedBars(rep.merchants.mapIndexed { i, s -> ChartSlice("${s.label} (${s.count}×)", s.amountMinor, palette[i % palette.size], formatMinor(s.amountMinor, cur)) }) { i ->
-                        rep.merchants[i].key?.let { nav.navigate("transactions?filter=merchant:$it") }
+                        rep.merchants[i].key?.let { nav.navigate("transactions?filter=merchant:${it}") }
                     }
                 }
             }
             if (rep.cards.isNotEmpty()) item {
-                SectionCard(Modifier.padding(horizontal = 16.dp), title = "By payment card") {
+                SectionCard(Modifier.padding(horizontal = 16.dp), title = tr("By payment card")) {
                     RankedBars(rep.cards.mapIndexed { i, s -> ChartSlice(s.label, s.amountMinor, palette[(i + 3) % palette.size], formatMinor(s.amountMinor, cur)) })
                 }
             }
             if (rep.largest.isNotEmpty()) item {
-                SectionCard(Modifier.padding(horizontal = 16.dp), title = "Largest transactions") {
+                SectionCard(Modifier.padding(horizontal = 16.dp), title = tr("Largest transactions")) {
                     rep.largest.forEach { e ->
                         Row(Modifier.fillMaxWidth().clickable { nav.navigate("transaction/${e.id}") }.padding(vertical = 6.dp)) {
                             Column(Modifier.weight(1f)) { Text(e.merchantRaw ?: "—"); Text(rs.formatDate(e.occurredAt), style = MaterialTheme.typography.labelSmall) }
@@ -274,7 +276,7 @@ fun AnalyticsScreen(nav: NavHostController, vm: AnalyticsViewModel = hiltViewMod
             }
             val topDays = rep.daily.filter { it.expenseMinor > 0 }.sortedByDescending { it.expenseMinor }.take(5)
             if (topDays.isNotEmpty()) item {
-                SectionCard(Modifier.padding(horizontal = 16.dp), title = "Highest spending days") {
+                SectionCard(Modifier.padding(horizontal = 16.dp), title = tr("Highest spending days")) {
                     topDays.forEach { d ->
                         Row(Modifier.fillMaxWidth().clickable { nav.navigate("transactions?filter=day:${d.date.toEpochDay()}") }.padding(vertical = 6.dp)) {
                             Text("${rs.dateFormatter.format(d.date)} · ${d.date.dayOfWeek.name.take(3)}", Modifier.weight(1f)); MoneyText(d.expenseMinor, cur)
@@ -283,17 +285,17 @@ fun AnalyticsScreen(nav: NavHostController, vm: AnalyticsViewModel = hiltViewMod
                 }
             }
             item {
-                SectionCard(Modifier.padding(horizontal = 16.dp), title = "Recurring payments", action = "Open", onAction = { nav.navigate("recurring") }) {
-                    Text("Detected subscriptions, loans and bills with expected next dates (estimates).", style = MaterialTheme.typography.bodySmall)
+                SectionCard(Modifier.padding(horizontal = 16.dp), title = tr("Recurring payments"), action = tr("Open"), onAction = { nav.navigate("recurring") }) {
+                    Text(tr("Detected subscriptions, loans and bills with expected next dates (estimates)."), style = MaterialTheme.typography.bodySmall)
                 }
             }
-            item { Text("All figures are computed from your stored transactions. Estimates (recurring predictions) are labelled as such.", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline) }
+            item { Text(tr("All figures are computed from your stored transactions. Estimates (recurring predictions) are labelled as such."), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline) }
         }
     }
 }
 
 fun delta(cur: Long, prev: Long): String = when {
-    prev == 0L && cur == 0L -> "no change"
-    prev == 0L -> "new"
-    else -> { val pct = (cur - prev) * 100 / prev; (if (pct >= 0) "+" else "") + "$pct% vs prev." }
+    prev == 0L && cur == 0L -> tr("no change")
+    prev == 0L -> tr("new")
+    else -> { val pct = (cur - prev) * 100 / prev; tr("%1\$s%% vs prev.", (if (pct >= 0) "+" else "") + pct) }
 }

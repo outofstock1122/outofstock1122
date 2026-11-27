@@ -1,5 +1,7 @@
 package am.myfinance.data.ai
 
+import am.myfinance.core.i18n.tr
+
 import am.myfinance.ai.FinanceTools
 import am.myfinance.ai.Tool
 import am.myfinance.ai.ToolCall
@@ -83,61 +85,61 @@ class FinanceToolsImpl @Inject constructor(
                 Tool.SPENDING_SUMMARY -> {
                     val t = stats.totals(range)
                     put("expenses", major(t.expenseMinor)); put("income", major(t.incomeMinor)); put("net", major(t.netCashFlowMinor))
-                    put("transactions", t.transactionCount.toString().also { facts += it }); put("averagePerDay", major(t.averageDailyMinor))
-                    put("unconvertedForeignTransactions", t.unconvertedCount)
-                    text.append("${label(range, df)}: expenses ${fmt(t.expenseMinor)}, income ${fmt(t.incomeMinor)}, net ${fmt(t.netCashFlowMinor)} (${t.transactionCount} transactions, ${fmt(t.averageDailyMinor)}/day).")
-                    if (t.unconvertedCount > 0) text.append(" ${t.unconvertedCount} foreign-currency transactions have no exchange rate and are not included.")
+                    put("transactions", t.transactionCount.toString().also { facts += it }); put(tr("averagePerDay"), major(t.averageDailyMinor))
+                    put(tr("unconvertedForeignTransactions"), t.unconvertedCount)
+                    text.append(tr("%1\$s: expenses %2\$s, income %3\$s, net %4\$s (%5\$s transactions, %6\$s/day).", label(range, df), fmt(t.expenseMinor), fmt(t.incomeMinor), fmt(t.netCashFlowMinor), t.transactionCount, fmt(t.averageDailyMinor)))
+                    if (t.unconvertedCount > 0) text.append(tr(" %1\$s foreign-currency transactions have no exchange rate and are not included.", t.unconvertedCount))
                 }
                 Tool.SPENDING_BY_CATEGORY -> {
                     val slices = stats.byCategory(range)
                     val total = slices.sumOf { it.amountMinor }
                     slicesJson(this, "categories", slices, total)
-                    text.append("Spending by category, ${label(range, df)} (total ${fmt(total)}):\n")
-                    slices.take(10).forEach { text.append("• ${it.label}: ${fmt(it.amountMinor)} (${pct(it.amountMinor, total) ?: "–"}%)\n") }
+                    text.append(tr("Spending by category, %1\$s (total %2\$s):\n", label(range, df), fmt(total)))
+                    slices.take(10).forEach { text.append(tr("• %1\$s: %2\$s (%3\$s%%)\n", it.label, fmt(it.amountMinor), pct(it.amountMinor, total) ?: "–")) }
                 }
                 Tool.CATEGORY_SPENDING -> {
                     val name = call.args["category"].orEmpty()
                     val cat = db.categories().all().firstOrNull { it.name.equals(name, true) || it.systemKey.equals(name, true) }
-                    if (cat == null) { put("error", "unknown category"); text.append("No category named “$name”.") } else {
+                    if (cat == null) { put("error", tr("unknown category")); text.append(tr("No category named “%1\$s”.", name)) } else {
                         val rs = prefs.regional
                         val s = db.transactions().expenseFiltered(range.startMillis(rs), range.endMillisExclusive(rs), cat.id, null)
                         put("category", cat.name); put("expenses", major(s?.total ?: 0)); put("transactions", (s?.cnt ?: 0).toString().also { facts += it })
-                        text.append("${cat.name}, ${label(range, df)}: ${fmt(s?.total ?: 0)} in ${s?.cnt ?: 0} transactions.")
+                        text.append(tr("%1\$s, %2\$s: %3\$s in %4\$s transactions.", cat.name, label(range, df), fmt(s?.total ?: 0), s?.cnt ?: 0))
                     }
                 }
                 Tool.COMPARE_PERIODS -> {
                     val other = call.args["period2"]?.let { resolve(it, today) } ?: range.previous()
                     val a = stats.totals(range); val b = stats.totals(other)
-                    put("periodA", label(range, df)); put("expensesA", major(a.expenseMinor)); put("incomeA", major(a.incomeMinor))
-                    put("periodB", label(other, df)); put("expensesB", major(b.expenseMinor)); put("incomeB", major(b.incomeMinor))
-                    put("difference", major(a.expenseMinor - b.expenseMinor)); pct(a.expenseMinor - b.expenseMinor, b.expenseMinor)?.let { put("changePercent", it) }
+                    put(tr("periodA"), label(range, df)); put(tr("expensesA"), major(a.expenseMinor)); put(tr("incomeA"), major(a.incomeMinor))
+                    put(tr("periodB"), label(other, df)); put(tr("expensesB"), major(b.expenseMinor)); put(tr("incomeB"), major(b.incomeMinor))
+                    put("difference", major(a.expenseMinor - b.expenseMinor)); pct(a.expenseMinor - b.expenseMinor, b.expenseMinor)?.let { put(tr("changePercent"), it) }
                     val ca = stats.byCategory(range).associateBy { it.label }; val cb = stats.byCategory(other).associateBy { it.label }
                     val deltas = (ca.keys + cb.keys).map { k -> k to ((ca[k]?.amountMinor ?: 0) - (cb[k]?.amountMinor ?: 0)) }.sortedByDescending { kotlin.math.abs(it.second) }.take(6)
-                    putJsonArray("categoryChanges") { deltas.forEach { (k, d) -> addJsonObject { put("category", k); put("change", major(d)) } } }
-                    text.append("${label(range, df)}: ${fmt(a.expenseMinor)} vs ${label(other, df)}: ${fmt(b.expenseMinor)} (${if (a.expenseMinor >= b.expenseMinor) "+" else ""}${fmt(a.expenseMinor - b.expenseMinor)}).\nLargest changes:\n")
-                    deltas.forEach { (k, d) -> text.append("• $k: ${if (d >= 0) "+" else ""}${fmt(d)}\n") }
+                    putJsonArray(tr("categoryChanges")) { deltas.forEach { (k, d) -> addJsonObject { put("category", k); put("change", major(d)) } } }
+                    text.append(tr("%1\$s: %2\$s vs %3\$s: %4\$s (%5\$s%6\$s).\nLargest changes:\n", label(range, df), fmt(a.expenseMinor), label(other, df), fmt(b.expenseMinor), if (a.expenseMinor >= b.expenseMinor) "+" else "", fmt(a.expenseMinor - b.expenseMinor)))
+                    deltas.forEach { (k, d) -> text.append(tr("• %1\$s: %2\$s%3\$s\n", k, if (d >= 0) "+" else "", fmt(d))) }
                 }
                 Tool.GROUP_SPENDING -> {
                     val name = call.args["group"].orEmpty()
                     val g = db.groups().all().firstOrNull { it.name.equals(name, true) || it.systemKey.equals(name, true) }
-                    if (g == null) { put("error", "unknown group"); text.append("No expense group named “$name”.") } else {
+                    if (g == null) { put("error", tr("unknown group")); text.append(tr("No expense group named “%1\$s”.", name)) } else {
                         val rs = prefs.regional
                         val s = db.transactions().expenseFiltered(range.startMillis(rs), range.endMillisExclusive(rs), null, g.id)
                         put("group", g.name); put("expenses", major(s?.total ?: 0)); put("transactions", (s?.cnt ?: 0).toString().also { facts += it })
-                        text.append("${g.name} expenses, ${label(range, df)}: ${fmt(s?.total ?: 0)} in ${s?.cnt ?: 0} transactions.")
-                        if ((s?.cnt ?: 0) == 0) text.append(" (Assign transactions to the ${g.name} group to track this.)")
+                        text.append(tr("%1\$s expenses, %2\$s: %3\$s in %4\$s transactions.", g.name, label(range, df), fmt(s?.total ?: 0), s?.cnt ?: 0))
+                        if ((s?.cnt ?: 0) == 0) text.append(tr(" (Assign transactions to the %1\$s group to track this.)", g.name))
                     }
                 }
                 Tool.TOP_MERCHANTS -> {
                     val slices = stats.byMerchant(range, 10)
                     slicesJson(this, "merchants", slices, slices.sumOf { it.amountMinor })
-                    text.append("Top merchants, ${label(range, df)}:\n"); slices.forEach { text.append("• ${it.label}: ${fmt(it.amountMinor)} (${it.count}×)\n") }
+                    text.append(tr("Top merchants, %1\$s:\n", label(range, df))); slices.forEach { text.append(tr("• %1\$s: %2\$s (%3\$s×)\n", it.label, fmt(it.amountMinor), it.count)) }
                 }
                 Tool.RECURRING_PAYMENTS -> {
                     val list = db.recurring().all().filter { it.status != am.myfinance.data.db.RecurringStatus.DISMISSED && it.currency == cur.code }.sortedByDescending { it.expectedAmountMinor }
-                    putJsonArray("recurring") { list.take(15).forEach { r -> addJsonObject { put("name", r.displayName); put("cadence", r.cadence); put("expectedAmount", major(r.expectedAmountMinor)); put("estimate", true) } } }
-                    if (list.isEmpty()) text.append("No recurring payments detected yet.") else {
-                        text.append("Recurring payments (expected amounts are estimates):\n"); list.take(15).forEach { text.append("• ${it.displayName}: ${fmt(it.expectedAmountMinor)} ${it.cadence.lowercase()}\n") }
+                    putJsonArray("recurring") { list.take(15).forEach { r -> addJsonObject { put("name", r.displayName); put("cadence", r.cadence); put(tr("expectedAmount"), major(r.expectedAmountMinor)); put("estimate", true) } } }
+                    if (list.isEmpty()) text.append(tr("No recurring payments detected yet.")) else {
+                        text.append(tr("Recurring payments (expected amounts are estimates):\n")); list.take(15).forEach { text.append(tr("• %1\$s: %2\$s %3\$s\n", it.displayName, fmt(it.expectedAmountMinor), it.cadence.lowercase())) }
                     }
                 }
                 Tool.SUSPICIOUS_TRANSACTIONS -> {
@@ -148,9 +150,9 @@ class FinanceToolsImpl @Inject constructor(
                     val findings = AnomalyDetector.largePurchases(asTx, inRange) + AnomalyDetector.repeatedCharges(inRange)
                     val byId = hist.associateBy { it.id }
                     putJsonArray("findings") { findings.forEach { f -> addJsonObject { put("kind", f.kind.name); put("explanation", f.explanation); putJsonArray("amounts") { } } } }
-                    if (findings.isEmpty()) text.append("No suspicious transactions found in ${label(range, df)}.") else {
-                        text.append("Possible issues (${findings.size}):\n")
-                        findings.forEach { f -> val t = byId[f.transactionIds.first()]; text.append("• ${t?.merchantRaw ?: "?"} ${t?.let { fmt(it.primaryAmountMinor ?: 0).also { _ -> major(it.primaryAmountMinor ?: 0) } }}: ${f.explanation}\n") }
+                    if (findings.isEmpty()) text.append(tr("No suspicious transactions found in %1\$s.", label(range, df))) else {
+                        text.append(tr("Possible issues (%1\$s):\n", findings.size))
+                        findings.forEach { f -> val t = byId[f.transactionIds.first()]; text.append(tr("• %1\$s %2\$s: %3\$s\n", t?.merchantRaw ?: "?", t?.let { fmt(it.primaryAmountMinor ?: 0).also { _ -> major(it.primaryAmountMinor ?: 0) } }, f.explanation)) }
                     }
                 }
                 Tool.CATEGORY_TRENDS -> {
@@ -161,9 +163,9 @@ class FinanceToolsImpl @Inject constructor(
                     val first = series.take(months / 2).flatMap { it.second }.groupBy { it.label }.mapValues { e -> e.value.sumOf { it.amountMinor } / maxOf(1, months / 2) }
                     val last = series.takeLast(months - months / 2).flatMap { it.second }.groupBy { it.label }.mapValues { e -> e.value.sumOf { it.amountMinor } / maxOf(1, months - months / 2) }
                     val increasing = last.filter { (k, v) -> v > (first[k] ?: 0) * 12 / 10 && v - (first[k] ?: 0) > 0 }.map { (k, v) -> k to (v - (first[k] ?: 0)) }.sortedByDescending { it.second }
-                    putJsonArray("increasingCategories") { increasing.take(6).forEach { (k, d) -> addJsonObject { put("category", k); put("monthlyIncrease", major(d)) } } }
-                    text.append("Monthly totals:\n"); series.forEach { (m, s) -> text.append("• $m: ${fmt(s.sumOf { it.amountMinor })}\n") }
-                    if (increasing.isNotEmpty()) { text.append("Increasing (avg/month):\n"); increasing.take(6).forEach { (k, d) -> text.append("• $k: +${fmt(d)}\n") } }
+                    putJsonArray(tr("increasingCategories")) { increasing.take(6).forEach { (k, d) -> addJsonObject { put("category", k); put(tr("monthlyIncrease"), major(d)) } } }
+                    text.append(tr("Monthly totals:\n")); series.forEach { (m, s) -> text.append(tr("• %1\$s: %2\$s\n", m, fmt(s.sumOf { it.amountMinor }))) }
+                    if (increasing.isNotEmpty()) { text.append(tr("Increasing (avg/month):\n")); increasing.take(6).forEach { (k, d) -> text.append(tr("• %1\$s: +%2\$s\n", k, fmt(d))) } }
                 }
             }
         }

@@ -1,5 +1,7 @@
 package am.myfinance.ui.components
 
+import am.myfinance.core.i18n.tr
+
 import am.myfinance.core.money.CurrencyCode
 import am.myfinance.core.money.Money
 import am.myfinance.core.money.MoneyFormatter
@@ -38,9 +40,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -105,7 +109,7 @@ fun StatTile(label: String, minor: Long, currency: CurrencyCode, modifier: Modif
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (icon != null) { Icon(icon, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(6.dp)) }
-                Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(2.dp))
             MoneyText(minor, currency, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = if (income) FinanceTheme.colors.income else null)
@@ -120,7 +124,7 @@ fun ListGroup(modifier: Modifier = Modifier, title: String? = null, action: Stri
     Column(modifier.fillMaxWidth()) {
         if (title != null) {
             Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(title.uppercase(), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                Text(if (am.myfinance.core.i18n.I18n.language() == "hy") title else title.uppercase(), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 if (action != null && onAction != null) Text(action, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(horizontal = 6.dp, vertical = 2.dp))
             }
         }
@@ -210,7 +214,7 @@ fun ConfirmDialog(title: String, message: String, confirm: String, onConfirm: ()
         title = { Text(title) },
         text = { Text(message) },
         confirmButton = { TextButton(onClick = { onConfirm(); onDismiss() }) { Text(confirm, color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -229,4 +233,16 @@ object CategoryIcons {
     )
     val keys: List<String> get() = map.keys.toList()
     fun of(key: String?): ImageVector = map[key] ?: Icons.Filled.Category
+}
+
+/** Single-line text that shrinks its font until it fits (long Armenian/Russian labels). */
+@Composable
+fun AutoSizeText(text: String, style: TextStyle, modifier: Modifier = Modifier, minSize: Float = 8f) {
+    var size by androidx.compose.runtime.remember(text) { androidx.compose.runtime.mutableFloatStateOf(style.fontSize.value) }
+    var ready by androidx.compose.runtime.remember(text) { androidx.compose.runtime.mutableStateOf(false) }
+    Text(
+        text, modifier.then(Modifier.drawWithContent { if (ready) drawContent() }), maxLines = 1, softWrap = false,
+        style = style.copy(fontSize = androidx.compose.ui.unit.TextUnit(size, androidx.compose.ui.unit.TextUnitType.Sp)),
+        onTextLayout = { r -> if (r.didOverflowWidth && size > minSize) size -= 0.5f else ready = true },
+    )
 }

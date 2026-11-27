@@ -1,5 +1,7 @@
 package am.myfinance.app.ui.screens
 
+import am.myfinance.core.i18n.tr
+
 import am.myfinance.analytics.CalendarStats
 import am.myfinance.app.ui.common.BackTopBar
 import am.myfinance.app.ui.common.LocalRegional
@@ -96,13 +98,13 @@ fun CalendarScreen(nav: NavHostController, vm: CalendarViewModel = hiltViewModel
     val txs by vm.dayTransactions.collectAsStateWithLifecycle()
     val cur = currency()
     val rs = LocalRegional.current
-    Scaffold(topBar = { BackTopBar("Financial calendar", { nav.popBackStack() }) }) { padding ->
+    Scaffold(topBar = { BackTopBar(tr("Financial calendar"), { nav.popBackStack() }) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { vm.month.value = month.minusMonths(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous month") }
+                    IconButton(onClick = { vm.month.value = month.minusMonths(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, tr("Previous month")) }
                     Text("${month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()).replaceFirstChar { it.uppercase() }} ${month.year}", Modifier.weight(1f).clickable { vm.month.value = YearMonth.now(rs.zoneId) }, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge)
-                    IconButton(onClick = { vm.month.value = month.plusMonths(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next month") }
+                    IconButton(onClick = { vm.month.value = month.plusMonths(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, tr("Next month")) }
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
                     val first = rs.firstDayOfWeek
@@ -131,18 +133,18 @@ fun CalendarScreen(nav: NavHostController, vm: CalendarViewModel = hiltViewModel
                     val exp = d.days.values.sumOf { it.expenseMinor }; val inc = d.days.values.sumOf { it.incomeMinor }
                     SectionCard(Modifier.padding(16.dp)) {
                         Row {
-                            Column(Modifier.weight(1f)) { Text("Month expenses", style = MaterialTheme.typography.labelSmall); MoneyText(exp, cur) }
-                            Column(Modifier.weight(1f)) { Text("Month income", style = MaterialTheme.typography.labelSmall); MoneyText(inc, cur, color = FinanceTheme.colors.income) }
-                            Column(Modifier.weight(1f)) { Text("Balance", style = MaterialTheme.typography.labelSmall); MoneyText(inc - exp, cur) }
+                            Column(Modifier.weight(1f)) { Text(tr("Month expenses"), style = MaterialTheme.typography.labelSmall); MoneyText(exp, cur) }
+                            Column(Modifier.weight(1f)) { Text(tr("Month income"), style = MaterialTheme.typography.labelSmall); MoneyText(inc, cur, color = FinanceTheme.colors.income) }
+                            Column(Modifier.weight(1f)) { Text(tr("Balance"), style = MaterialTheme.typography.labelSmall); MoneyText(inc - exp, cur) }
                         }
-                        Text("Red days: unusually high spending compared to your last 90 days.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("Red days: unusually high spending compared to your last 90 days."), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
             selected?.let { day ->
                 item {
                     val p = data?.days?.get(day)
-                    Text("${rs.dateFormatter.format(day)} · expenses ${formatMinor(p?.expenseMinor ?: 0, cur)} · income ${formatMinor(p?.incomeMinor ?: 0, cur)} · ${txs.size} transactions · balance ${formatMinor((p?.incomeMinor ?: 0) - (p?.expenseMinor ?: 0), cur)}",
+                    Text(tr("%1\$s · expenses %2\$s · income %3\$s · %4\$s transactions · balance %5\$s", rs.dateFormatter.format(day), formatMinor(p?.expenseMinor ?: 0, cur), formatMinor(p?.incomeMinor ?: 0, cur), txs.size, formatMinor((p?.incomeMinor ?: 0) - (p?.expenseMinor ?: 0), cur)),
                         Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
                 }
                 items(txs, key = { it.id }) { t -> TransactionListItem(t) { nav.navigate("transaction/${t.id}") } }

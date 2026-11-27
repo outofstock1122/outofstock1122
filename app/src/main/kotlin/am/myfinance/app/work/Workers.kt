@@ -1,5 +1,7 @@
 package am.myfinance.app.work
 
+import am.myfinance.core.i18n.tr
+
 import am.myfinance.ai.AuditFrequency
 import am.myfinance.analytics.BudgetState
 import am.myfinance.app.R
@@ -103,16 +105,16 @@ class BackupWorker @AssistedInject constructor(
         val p = settings.current()
         val password = if (p.backupEncrypted) secrets.get(SecretStore.BACKUP_PASSWORD)?.toCharArray() else null
         if (p.backupEncrypted && password == null) {
-            notifier.post(Notifier.SYSTEM, 9001, "Automatic backup skipped", "Set a backup password in Backup settings, or disable encryption.", "backup")
+            notifier.post(Notifier.SYSTEM, 9001, tr("Automatic backup skipped"), tr("Set a backup password in Backup settings, or disable encryption."), "backup")
             Result.success()
         } else {
-            val name = "MyFinance-" + DateTimeFormatter.ofPattern("yyyyMMdd-HHmm").format(java.time.LocalDateTime.now()) + ".mfbak"
+            val name = tr("MyFinance-") + DateTimeFormatter.ofPattern(tr("yyyyMMdd-HHmm")).format(java.time.LocalDateTime.now()) + ".mfbak"
             val local = File(applicationContext.getExternalFilesDir(null) ?: applicationContext.filesDir, "backups").apply { mkdirs() }
             val file = File(local, name)
             backup.writeFile(file, password, am.myfinance.app.BuildConfig.VERSION_NAME)
             settings.get(SettingsRepository.K.BACKUP_URI)?.let { uri ->
                 DocumentFile.fromTreeUri(applicationContext, Uri.parse(uri))?.let { dir ->
-                    val doc = dir.createFile("application/octet-stream", name) ?: throw IllegalStateException("Cannot write to backup folder")
+                    val doc = dir.createFile("application/octet-stream", name) ?: throw IllegalStateException(tr("Cannot write to backup folder"))
                     applicationContext.contentResolver.openOutputStream(doc.uri)?.use { out -> file.inputStream().use { it.copyTo(out) } }
                     dir.listFiles().filter { it.name?.startsWith("MyFinance-") == true }.sortedByDescending { it.name }.drop(p.backupKeep).forEach { it.delete() }
                 }
@@ -122,7 +124,7 @@ class BackupWorker @AssistedInject constructor(
             Result.success()
         }
     } catch (e: Exception) {
-        notifier.post(Notifier.SYSTEM, 9002, "Automatic backup failed", e.message ?: e.javaClass.simpleName, "backup")
+        notifier.post(Notifier.SYSTEM, 9002, tr("Automatic backup failed"), e.message ?: e.javaClass.simpleName, "backup")
         if (runAttemptCount < 3) Result.retry() else Result.failure()
     }
 }

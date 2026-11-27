@@ -1,5 +1,7 @@
 package am.myfinance.app.ui.screens
 
+import am.myfinance.core.i18n.tr
+
 import am.myfinance.app.service.PaymentNotificationListener
 import am.myfinance.app.ui.common.BackTopBar
 import am.myfinance.app.ui.common.LocalRegional
@@ -99,21 +101,21 @@ class ParserViewModel @Inject constructor(
         val r = ParserRegistry().parse(NotificationInput(pkg.ifBlank { "test.package" }, title.ifBlank { null }, text, postedAt = System.currentTimeMillis()),
             templates.value.filter { it.active }.map { ParserTemplate(it.id, it.name, it.packageName, it.pattern, it.kind, it.defaultCurrency) })
         val head = when (val o = r.outcome) {
-            is ParseOutcome.Parsed -> o.transaction.let { t -> "✔ ${t.kind} ${t.amount.toPlainString()} ${t.currency}\nmerchant: ${t.merchant ?: "—"}\ncard: ${t.cardSuffix ?: "—"}\ntime: ${t.statedTime?.let { java.time.Instant.ofEpochMilli(it) } ?: "—"}\nbalance: ${t.balanceAfter ?: "—"}\nparser: ${t.parserId} (${t.parserConfidence}%)\nmissing: ${t.missingFields.joinToString().ifBlank { "none" }}" }
-            is ParseOutcome.Failed -> "✖ Failed: ${o.reason}"
-            is ParseOutcome.NotFinancial -> "– Not financial: ${o.reason} (would not be stored)"
-            ParseOutcome.Sensitive -> "🔒 Sensitive (OTP/credentials) — would be discarded, never stored"
+            is ParseOutcome.Parsed -> o.transaction.let { t -> tr("✔ %1\$s %2\$s %3\$s\nmerchant: %4\$s\ncard: %5\$s\ntime: %6\$s\nbalance: %7\$s\nparser: %8\$s (%9\$s%%)\nmissing: %10\$s", t.kind, t.amount.toPlainString(), t.currency, t.merchant ?: "—", t.cardSuffix ?: "—", t.statedTime?.let { java.time.Instant.ofEpochMilli(it) } ?: "—", t.balanceAfter ?: "—", t.parserId, t.parserConfidence, t.missingFields.joinToString().ifBlank { "none" }) }
+            is ParseOutcome.Failed -> tr("✖ Failed: %1\$s", o.reason)
+            is ParseOutcome.NotFinancial -> tr("– Not financial: %1\$s (would not be stored)", o.reason)
+            ParseOutcome.Sensitive -> tr("🔒 Sensitive (OTP/credentials) — would be discarded, never stored")
         }
-        return head + "\n\nAttempts:\n" + r.attempts.joinToString("\n") { "${it.first}: ${it.second}" }
+        return head + tr("\n\nAttempts:\n") + r.attempts.joinToString("\n") { "${it.first}: ${it.second}" }
     }
 
-    fun saveTemplate(t: ParserTemplateEntity) = act("Parser saved") { ref.saveTemplate(t) }
-    fun deleteTemplate(id: Long) = act("Parser deleted") { ref.deleteTemplate(id) }
+    fun saveTemplate(t: ParserTemplateEntity) = act(tr("Parser saved")) { ref.saveTemplate(t) }
+    fun deleteTemplate(id: Long) = act(tr("Parser deleted")) { ref.deleteTemplate(id) }
     fun toggle(pkg: String, label: String, on: Boolean, messaging: Boolean) = act {
         val existing = db.sources().get(pkg)
         ref.saveSource(existing?.copy(enabled = on) ?: NotificationSourceEntity(pkg, label, on, messaging || MessagingSources.isMessagingApp(pkg), "", System.currentTimeMillis(), null))
     }
-    fun senders(pkg: String, senders: String) = act("Senders saved") { db.sources().get(pkg)?.let { ref.saveSource(it.copy(allowedSenders = senders)) } }
+    fun senders(pkg: String, senders: String) = act(tr("Senders saved")) { db.sources().get(pkg)?.let { ref.saveSource(it.copy(allowedSenders = senders)) } }
 
     fun loadInstalled() = viewModelScope.launch {
         installed.value = withContext(Dispatchers.IO) {
@@ -122,9 +124,9 @@ class ParserViewModel @Inject constructor(
                 .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }.distinctBy { it.first }.filter { it.first != ctx.packageName }.sortedBy { it.second.lowercase() }
         }
         val p = settings.current()
-        stats.value = "Ignored non-financial: ${settings.get(SettingsRepository.K.IGNORED_COUNT) ?: 0} · Sensitive dropped: ${settings.get(SettingsRepository.K.SENSITIVE_COUNT) ?: 0}" +
-            (settings.get(SettingsRepository.K.LISTENER_LAST_CONNECTED)?.toLongOrNull()?.let { " · Listener connected ${p.regional.formatDateTime(it)}" } ?: "") +
-            (settings.get(SettingsRepository.K.LISTENER_LAST_EVENT)?.toLongOrNull()?.let { " · Last event ${p.regional.formatDateTime(it)}" } ?: "")
+        stats.value = tr("Ignored non-financial: %1\$s · Sensitive dropped: %2\$s", settings.get(SettingsRepository.K.IGNORED_COUNT) ?: 0, settings.get(SettingsRepository.K.SENSITIVE_COUNT) ?: 0) +
+            (settings.get(SettingsRepository.K.LISTENER_LAST_CONNECTED)?.toLongOrNull()?.let { tr(" · Listener connected %1\$s", p.regional.formatDateTime(it)) } ?: "") +
+            (settings.get(SettingsRepository.K.LISTENER_LAST_EVENT)?.toLongOrNull()?.let { tr(" · Last event %1\$s", p.regional.formatDateTime(it)) } ?: "")
     }
 }
 
@@ -134,10 +136,10 @@ fun ParserDiagnosticsScreen(nav: NavHostController, vm: ParserViewModel = hiltVi
     val snack = remember { SnackbarHostState() }
     CollectMessages(vm, snack)
     LaunchedEffect(Unit) { vm.loadInstalled() }
-    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar("Parser diagnostics", { nav.popBackStack() }) }) { padding ->
+    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar(tr("Parser diagnostics"), { nav.popBackStack() }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             TabRow(tab) {
-                listOf("Log", "Failures", "Test", "Custom parsers").forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(t) }) }
+                listOf(tr("Log"), tr("Failures"), tr("Test"), tr("Custom parsers")).forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(t) }) }
             }
             when (tab) {
                 0, 1 -> NotificationLog(vm, tab == 1, nav)
@@ -156,7 +158,7 @@ private fun NotificationLog(vm: ParserViewModel, onlyFailed: Boolean, nav: NavHo
     val rs = LocalRegional.current
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Text(stats, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        if (list.isEmpty()) item { EmptyState(Icons.Filled.CheckCircle, if (onlyFailed) "No failures" else "No notifications yet", "Only financial-looking notifications from monitored apps are stored. OTP codes are never stored.") }
+        if (list.isEmpty()) item { EmptyState(Icons.Filled.CheckCircle, if (onlyFailed) tr("No failures") else tr("No notifications yet"), tr("Only financial-looking notifications from monitored apps are stored. OTP codes are never stored.")) }
         items(list, key = { it.id }) { n: RawNotificationEntity ->
             SectionCard(Modifier.clickable(enabled = n.transactionId != null) { nav.navigate("transaction/${n.transactionId}") }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -167,8 +169,8 @@ private fun NotificationLog(vm: ParserViewModel, onlyFailed: Boolean, nav: NavHo
                 }
                 n.title?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 n.text?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                n.parseError?.let { Text("Reason: $it", style = MaterialTheme.typography.bodySmall, color = FinanceTheme.colors.danger) }
-                if (n.parsedAmount != null) Text("→ ${n.parsedKind} ${n.parsedAmount} ${n.parsedCurrency} · ${n.parsedMerchant ?: "no merchant"} · •${n.parsedCard ?: "?"} · tx #${n.transactionId ?: "–"}", style = MaterialTheme.typography.labelSmall)
+                n.parseError?.let { Text(tr("Reason: %1\$s", it), style = MaterialTheme.typography.bodySmall, color = FinanceTheme.colors.danger) }
+                if (n.parsedAmount != null) Text(tr("→ %1\$s %2\$s %3\$s · %4\$s · •%5\$s · tx #%6\$s", n.parsedKind, n.parsedAmount, n.parsedCurrency, n.parsedMerchant ?: tr("no merchant"), n.parsedCard ?: "?", n.transactionId ?: "–"), style = MaterialTheme.typography.labelSmall)
                 n.decisionLog?.let { Text(it, style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
@@ -182,11 +184,11 @@ private fun TestParser(vm: ParserViewModel) {
     var text by remember { mutableStateOf("") }
     var result by remember { mutableStateOf("") }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Paste a notification to see how MyFinance reads it. Nothing is saved.", style = MaterialTheme.typography.bodySmall)
-        OutlinedTextField(pkg, { pkg = it }, Modifier.fillMaxWidth(), label = { Text("App package (optional)") }, singleLine = true)
-        OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Title") }, singleLine = true)
-        OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text("Text") }, minLines = 3)
-        Button(onClick = { result = vm.test(pkg, title, text) }) { Text("Parse") }
+        Text(tr("Paste a notification to see how MyFinance reads it. Nothing is saved."), style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(pkg, { pkg = it }, Modifier.fillMaxWidth(), label = { Text(tr("App package (optional)")) }, singleLine = true)
+        OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text(tr("Title")) }, singleLine = true)
+        OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text(tr("Text")) }, minLines = 3)
+        Button(onClick = { result = vm.test(pkg, title, text) }) { Text(tr("Parse")) }
         if (result.isNotEmpty()) SectionCard { Text(result, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)) }
     }
 }
@@ -197,8 +199,8 @@ private fun TemplateList(vm: ParserViewModel) {
     var editing by remember { mutableStateOf<ParserTemplateEntity?>(null) }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            Text("If your bank's format isn't recognized, add a regular expression with named groups: amount (required), currency, merchant, card. It runs before the built-in parsers for that app.", style = MaterialTheme.typography.bodySmall)
-            Button(onClick = { editing = ParserTemplateEntity(0, "", "", "", ParsedKind.PURCHASE, "AMD", true) }, Modifier.padding(top = 8.dp)) { Text("Add custom parser") }
+            Text(tr("If your bank's format isn't recognized, add a regular expression with named groups: amount (required), currency, merchant, card. It runs before the built-in parsers for that app."), style = MaterialTheme.typography.bodySmall)
+            Button(onClick = { editing = ParserTemplateEntity(0, "", "", "", ParsedKind.PURCHASE, "AMD", true) }, Modifier.padding(top = 8.dp)) { Text(tr("Add custom parser")) }
         }
         items(list, key = { it.id }) { t ->
             SectionCard(Modifier.clickable { editing = t }) {
@@ -212,21 +214,21 @@ private fun TemplateList(vm: ParserViewModel) {
         var kind by remember { mutableStateOf(t.kind) }; var cur by remember { mutableStateOf(t.defaultCurrency ?: "") }; var active by remember { mutableStateOf(t.active) }
         AlertDialog(
             onDismissRequest = { editing = null },
-            title = { Text("Custom parser") },
+            title = { Text(tr("Custom parser")) },
             text = {
                 Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
-                    OutlinedTextField(pkg, { pkg = it }, label = { Text("App package") }, singleLine = true)
-                    OutlinedTextField(pattern, { pattern = it }, label = { Text("Pattern") }, textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
-                    Text("Example: Purchase (?<amount>[\\d,.]+) (?<currency>[A-Z]{3}) at (?<merchant>[^,]+), card \\*(?<card>\\d{4})", style = MaterialTheme.typography.labelSmall)
-                    OutlinedTextField(cur, { cur = it.uppercase().take(3) }, label = { Text("Default currency") }, singleLine = true)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { ParsedKind.entries.forEach { k -> FilterChip(kind == k, { kind = k }, { Text(k.name.lowercase()) }) } }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(active, { active = it }); Text("  Active") }
-                    if (t.id != 0L) TextButton(onClick = { vm.deleteTemplate(t.id); editing = null }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                    OutlinedTextField(name, { name = it }, label = { Text(tr("Name")) }, singleLine = true)
+                    OutlinedTextField(pkg, { pkg = it }, label = { Text(tr("App package")) }, singleLine = true)
+                    OutlinedTextField(pattern, { pattern = it }, label = { Text(tr("Pattern")) }, textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
+                    Text(tr("Example: Purchase (?<amount>[\\d,.]+) (?<currency>[A-Z]{3}) at (?<merchant>[^,]+), card \\*(?<card>\\d{4})"), style = MaterialTheme.typography.labelSmall)
+                    OutlinedTextField(cur, { cur = it.uppercase().take(3) }, label = { Text(tr("Default currency")) }, singleLine = true)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { ParsedKind.entries.forEach { k -> FilterChip(kind == k, { kind = k }, { Text(tr(k.name.lowercase())) }) } }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(active, { active = it }); Text(tr("  Active")) }
+                    if (t.id != 0L) TextButton(onClick = { vm.deleteTemplate(t.id); editing = null }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) }
                 }
             },
-            confirmButton = { TextButton(onClick = { vm.saveTemplate(t.copy(name = name, packageName = pkg.trim(), pattern = pattern, kind = kind, defaultCurrency = cur.ifBlank { null }, active = active)); editing = null }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { vm.saveTemplate(t.copy(name = name, packageName = pkg.trim(), pattern = pattern, kind = kind, defaultCurrency = cur.ifBlank { null }, active = active)); editing = null }) { Text(tr("Save")) } },
+            dismissButton = { TextButton(onClick = { editing = null }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -249,24 +251,24 @@ fun MonitoredAppsScreen(nav: NavHostController, vm: ParserViewModel = hiltViewMo
     val shown = installed.filter { (p, l) -> query.isBlank() || l.contains(query, true) || p.contains(query, true) }
         .sortedWith(compareByDescending<Pair<String, String>> { byPkg[it.first]?.enabled == true }.thenByDescending { (p, l) -> bankHints.any { h -> l.contains(h, true) || p.contains(h, true) } }.thenBy { it.second.lowercase() })
 
-    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar("Monitored apps", { nav.popBackStack() }) }) { padding ->
+    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar(tr("Monitored apps"), { nav.popBackStack() }) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
-                SectionCard(Modifier.padding(16.dp), title = if (enabled) "Notification access: ON" else "Notification access: OFF") {
+                SectionCard(Modifier.padding(16.dp), title = if (enabled) tr("Notification access: ON") else tr("Notification access: OFF")) {
                     Text(
-                        "MyFinance needs Android's notification access to read payment notifications. Android grants this access for ALL notifications; " +
-                            "MyFinance ignores every app you don't enable below without reading its content, never stores OTP/security codes, and sends nothing off the device (unless you enable cloud AI).",
+                        tr("MyFinance needs Android's notification access to read payment notifications. Android grants this access for ALL notifications; ") +
+                            tr("MyFinance ignores every app you don't enable below without reading its content, never stores OTP/security codes, and sends nothing off the device (unless you enable cloud AI)."),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     if (!enabled) Button(onClick = {
                         runCatching { ctx.startActivity(PaymentNotificationListener.settingsIntent(ctx)) }.onFailure { ctx.startActivity(PaymentNotificationListener.fallbackSettingsIntent()) }
-                    }, Modifier.padding(top = 8.dp)) { Text("Open notification access settings") }
-                    if (!enabled) Text("On Samsung: if the switch is greyed out, open App info → ⋮ → Allow restricted settings, then try again (required for apps installed from an APK).", style = MaterialTheme.typography.labelSmall, color = FinanceTheme.colors.warning)
+                    }, Modifier.padding(top = 8.dp)) { Text(tr("Open notification access settings")) }
+                    if (!enabled) Text(tr("On Samsung: if the switch is greyed out, open App info → ⋮ → Allow restricted settings, then try again (required for apps installed from an APK)."), style = MaterialTheme.typography.labelSmall, color = FinanceTheme.colors.warning)
                 }
             }
-            item { OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), placeholder = { Text("Search apps") }, singleLine = true) }
-            item { Text("Enable your banking apps, Google/Samsung Wallet and payment apps. For SMS apps, add the bank sender names (e.g. the SMS sender shown as the conversation title).", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall) }
-            if (installed.isEmpty()) item { EmptyState(Icons.Filled.Apps, "Loading apps…", "") }
+            item { OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), placeholder = { Text(tr("Search apps")) }, singleLine = true) }
+            item { Text(tr("Enable your banking apps, Google/Samsung Wallet and payment apps. For SMS apps, add the bank sender names (e.g. the SMS sender shown as the conversation title)."), Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall) }
+            if (installed.isEmpty()) item { EmptyState(Icons.Filled.Apps, tr("Loading apps…"), "") }
             items(shown, key = { it.first }) { (pkg, label) ->
                 val src = byPkg[pkg]
                 val messaging = MessagingSources.isMessagingApp(pkg)
@@ -274,8 +276,8 @@ fun MonitoredAppsScreen(nav: NavHostController, vm: ParserViewModel = hiltViewMo
                     Column(Modifier.weight(1f)) {
                         Text(label, style = MaterialTheme.typography.bodyLarge)
                         Text(pkg, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (messaging && src?.enabled == true) Text(if (src.allowedSenders.isBlank()) "⚠ No bank senders set — nothing will be read" else "Senders: ${src.allowedSenders}", style = MaterialTheme.typography.labelSmall, color = if (src.allowedSenders.isBlank()) FinanceTheme.colors.warning else MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { sendersFor = src })
-                        src?.lastSeenAt?.let { Text("Last payment notification: ${LocalRegional.current.formatDateTime(it)}", style = MaterialTheme.typography.labelSmall) }
+                        if (messaging && src?.enabled == true) Text(if (src.allowedSenders.isBlank()) tr("⚠ No bank senders set — nothing will be read") else tr("Senders: %1\$s", src.allowedSenders), style = MaterialTheme.typography.labelSmall, color = if (src.allowedSenders.isBlank()) FinanceTheme.colors.warning else MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { sendersFor = src })
+                        src?.lastSeenAt?.let { Text(tr("Last payment notification: %1\$s", LocalRegional.current.formatDateTime(it)), style = MaterialTheme.typography.labelSmall) }
                     }
                     Switch(src?.enabled == true, { on -> vm.toggle(pkg, label, on, messaging); if (on && messaging) sendersFor = src ?: NotificationSourceEntity(pkg, label, true, true, "", 0, null) })
                 }
@@ -285,9 +287,9 @@ fun MonitoredAppsScreen(nav: NavHostController, vm: ParserViewModel = hiltViewMo
     sendersFor?.let { s ->
         var text by remember { mutableStateOf(s.allowedSenders) }
         AlertDialog(
-            onDismissRequest = { sendersFor = null }, title = { Text("Bank SMS senders") },
-            text = { Column { Text("Only messages whose sender contains one of these names are read. Separate with commas.", style = MaterialTheme.typography.bodySmall); OutlinedTextField(text, { text = it }, placeholder = { Text("e.g. AMERIABANK, ACBA, 1234") }) } },
-            confirmButton = { TextButton(onClick = { vm.senders(s.packageName, text); sendersFor = null }) { Text("Save") } },
+            onDismissRequest = { sendersFor = null }, title = { Text(tr("Bank SMS senders")) },
+            text = { Column { Text(tr("Only messages whose sender contains one of these names are read. Separate with commas."), style = MaterialTheme.typography.bodySmall); OutlinedTextField(text, { text = it }, placeholder = { Text(tr("e.g. AMERIABANK, ACBA, 1234")) }) } },
+            confirmButton = { TextButton(onClick = { vm.senders(s.packageName, text); sendersFor = null }) { Text(tr("Save")) } },
         )
     }
 }

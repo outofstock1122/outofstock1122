@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="listener_label">MyFinance՝ վճարումների ճանաչում</string>
-    <string name="nav_dashboard">Վահանակ</string>
+    <string name="nav_dashboard">Գլխավոր</string>
     <string name="nav_transactions">Գործարքներ</string>
     <string name="nav_analytics">Վերլուծություն</string>
-    <string name="nav_budgets">Բյուջեներ</string>
-    <string name="nav_settings">Կարգավորումներ</string>
+    <string name="nav_budgets">Բյուջե</string>
+    <string name="nav_settings">Պարամետրեր</string>
     <string name="today">Այսօր</string>
     <string name="yesterday">Երեկ</string>
     <string name="last_7_days">Վերջին 7 օր</string>

@@ -1,5 +1,7 @@
 package am.myfinance.app.ui.screens
 
+import am.myfinance.core.i18n.tr
+
 import am.myfinance.app.R
 import am.myfinance.app.ui.common.LocalRegional
 import am.myfinance.app.ui.common.TransactionListItem
@@ -159,14 +161,14 @@ fun TransactionsScreen(nav: NavHostController, arg: String?, vm: TransactionsVie
                         trailingIcon = { if (filter.text.isNotEmpty()) IconButton(onClick = { vm.filter.value = filter.copy(text = "") }) { Icon(Icons.Filled.Close, null) } },
                         shape = MaterialTheme.shapes.extraLarge,
                     )
-                    IconButton(onClick = { sheet = true }) { Icon(Icons.Filled.FilterList, "Filters") }
+                    IconButton(onClick = { sheet = true }) { Icon(Icons.Filled.FilterList, tr("Filters")) }
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(filter.onlyUncategorized, { vm.filter.value = filter.copy(onlyUncategorized = !filter.onlyUncategorized) }, { Text(stringResource(R.string.uncategorized)) })
                     FilterChip(filter.onlyPossibleDuplicates, { vm.filter.value = filter.copy(onlyPossibleDuplicates = !filter.onlyPossibleDuplicates) }, { Text(stringResource(R.string.possible_duplicates)) })
                     FilterChip(filter.types == setOf(TransactionType.INCOME), { vm.filter.value = filter.copy(types = if (filter.types == setOf(TransactionType.INCOME)) emptySet() else setOf(TransactionType.INCOME)) }, { Text(stringResource(R.string.income)) })
-                    FilterChip(filter.types == setOf(TransactionType.REFUND), { vm.filter.value = filter.copy(types = if (filter.types == setOf(TransactionType.REFUND)) emptySet() else setOf(TransactionType.REFUND)) }, { Text("Refunds") })
-                    if (!filter.isDefault) TextButton(onClick = { vm.filter.value = TransactionFilter() }) { Text("Clear") }
+                    FilterChip(filter.types == setOf(TransactionType.REFUND), { vm.filter.value = filter.copy(types = if (filter.types == setOf(TransactionType.REFUND)) emptySet() else setOf(TransactionType.REFUND)) }, { Text(tr("Refunds")) })
+                    if (!filter.isDefault) TextButton(onClick = { vm.filter.value = TransactionFilter() }) { Text(tr("Clear")) }
                 }
             }
         },
@@ -174,10 +176,10 @@ fun TransactionsScreen(nav: NavHostController, arg: String?, vm: TransactionsVie
         val loading = items.loadState.refresh is androidx.paging.LoadState.Loading
         if (loading && items.itemCount == 0) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().padding(padding))
         else if (items.itemCount == 0) {
-            EmptyState(Icons.Filled.ReceiptLong, "No transactions", if (filter.isDefault) "Payments from your monitored apps will appear here automatically." else "Nothing matches these filters.", Modifier.padding(padding))
+            EmptyState(Icons.Filled.ReceiptLong, tr("No transactions"), if (filter.isDefault) tr("Payments from your monitored apps will appear here automatically.") else tr("Nothing matches these filters."), Modifier.padding(padding))
         }
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
-            items(items.itemCount, key = { i -> when (val it = items.peek(i)) { is TxItem.Header -> "h${it.date}"; is TxItem.Row -> it.row.id; null -> "n$i" } }) { i ->
+            items(items.itemCount, key = { i -> when (val it = items.peek(i)) { is TxItem.Header -> "h${it.date}"; is TxItem.Row -> it.row.id; null -> "n${i}" } }) { i ->
                 when (val it = items[i]) {
                     is TxItem.Header -> Text(it.date.format(rs.dateFormatter) + " · " + it.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault()).replaceFirstChar { c -> c.uppercase() },
                         Modifier.fillMaxWidth().padding(start = 20.dp, top = 14.dp, bottom = 6.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -215,36 +217,36 @@ private fun FilterSheet(f: TransactionFilter, cats: List<CategoryEntity>, cards:
     var min by remember { mutableStateOf(f.minAmountMinor?.let { (it / 100).toString() } ?: "") }
     var max by remember { mutableStateOf(f.maxAmountMinor?.let { (it / 100).toString() } ?: "") }
     Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 32.dp).verticalScroll(rss()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Sort", style = MaterialTheme.typography.titleSmall)
+        Text(tr("Sort"), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SortOrder.entries.forEach { s -> FilterChip(f.sort == s, { onChange(f.copy(sort = s)) }, { Text(when (s) { SortOrder.DATE_DESC -> "Newest"; SortOrder.DATE_ASC -> "Oldest"; SortOrder.AMOUNT_DESC -> "Largest"; SortOrder.AMOUNT_ASC -> "Smallest" }) }) }
+            SortOrder.entries.forEach { s -> FilterChip(f.sort == s, { onChange(f.copy(sort = s)) }, { Text(when (s) { SortOrder.DATE_DESC -> tr("Newest"); SortOrder.DATE_ASC -> tr("Oldest"); SortOrder.AMOUNT_DESC -> tr("Largest"); SortOrder.AMOUNT_ASC -> tr("Smallest") }) }) }
         }
-        Text("Amount", style = MaterialTheme.typography.titleSmall)
+        Text(tr("Amount"), style = MaterialTheme.typography.titleSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(min, { min = it; onChange(f.copy(minAmountMinor = it.toLongOrNull()?.times(100))) }, Modifier.weight(1f), label = { Text("Min") }, singleLine = true)
-            OutlinedTextField(max, { max = it; onChange(f.copy(maxAmountMinor = it.toLongOrNull()?.times(100))) }, Modifier.weight(1f), label = { Text("Max") }, singleLine = true)
+            OutlinedTextField(min, { min = it; onChange(f.copy(minAmountMinor = it.toLongOrNull()?.times(100))) }, Modifier.weight(1f), label = { Text(tr("Min")) }, singleLine = true)
+            OutlinedTextField(max, { max = it; onChange(f.copy(maxAmountMinor = it.toLongOrNull()?.times(100))) }, Modifier.weight(1f), label = { Text(tr("Max")) }, singleLine = true)
         }
-        Text("Type", style = MaterialTheme.typography.titleSmall)
+        Text(tr("Type"), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TransactionType.entries.forEach { t -> FilterChip(t in f.types, { onChange(f.copy(types = if (t in f.types) f.types - t else f.types + t)) }, { Text(typeLabel(t.name)) }) }
         }
-        Text("Category", style = MaterialTheme.typography.titleSmall)
+        Text(tr("Category"), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             cats.forEach { c -> FilterChip(c.id in f.categoryIds, { onChange(f.copy(categoryIds = if (c.id in f.categoryIds) f.categoryIds - c.id else f.categoryIds + c.id)) }, { Text(categoryLabel(c)) }) }
         }
         if (groups.isNotEmpty()) {
-            Text("Expense group", style = MaterialTheme.typography.titleSmall)
+            Text(tr("Expense group"), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { groups.forEach { g -> FilterChip(g.id in f.groupIds, { onChange(f.copy(groupIds = if (g.id in f.groupIds) f.groupIds - g.id else f.groupIds + g.id)) }, { Text(groupLabel(g)) }) } }
         }
         if (cards.isNotEmpty()) {
-            Text("Card", style = MaterialTheme.typography.titleSmall)
+            Text(tr("Card"), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { cards.forEach { c -> FilterChip(c.id in f.cardIds, { onChange(f.copy(cardIds = if (c.id in f.cardIds) f.cardIds - c.id else f.cardIds + c.id)) }, { Text("${c.name} •${c.lastFour}") }) } }
         }
-        Text("Currency", style = MaterialTheme.typography.titleSmall)
+        Text(tr("Currency"), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("AMD", "USD", "EUR", "RUB").forEach { c -> FilterChip(c in f.currencies, { onChange(f.copy(currencies = if (c in f.currencies) f.currencies - c else f.currencies + c)) }, { Text(c) }) }
         }
         HorizontalDivider()
-        FilterChip(!f.includeExcluded, { onChange(f.copy(includeExcluded = !f.includeExcluded)) }, { Text("Hide excluded") })
+        FilterChip(!f.includeExcluded, { onChange(f.copy(includeExcluded = !f.includeExcluded)) }, { Text(tr("Hide excluded")) })
     }
 }

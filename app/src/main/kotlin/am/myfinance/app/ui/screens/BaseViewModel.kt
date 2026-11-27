@@ -1,5 +1,7 @@
 package am.myfinance.app.ui.screens
 
+import am.myfinance.core.i18n.tr
+
 import am.myfinance.data.repo.ValidationException
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -15,7 +17,7 @@ abstract class BaseViewModel : ViewModel() {
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val messages: SharedFlow<String> = _messages
 
-    fun say(msg: String) { _messages.tryEmit(msg) }
+    fun say(msg: String) { _messages.tryEmit(am.myfinance.core.i18n.tr(msg)) }
 
     fun act(success: String? = null, block: suspend () -> Unit) {
         viewModelScope.launch {
@@ -23,11 +25,11 @@ abstract class BaseViewModel : ViewModel() {
                 block()
                 success?.let(::say)
             } catch (e: ValidationException) {
-                say(e.message ?: "Not allowed")
+                say(e.message ?: tr("Not allowed"))
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                say("Error: ${e.message ?: e.javaClass.simpleName}")
+                say(tr("Error: %1\$s", e.message ?: e.javaClass.simpleName))
             }
         }
     }

@@ -1,5 +1,7 @@
 package am.myfinance.app.ui
 
+import am.myfinance.core.i18n.tr
+
 import am.myfinance.app.R
 import am.myfinance.app.ui.common.LocalRegional
 import am.myfinance.data.repo.AppPreferences
@@ -111,7 +113,7 @@ class MainActivity : AppCompatActivity() {
 private fun LockScreen(onUnlock: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(Icons.Filled.Lock, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(16.dp))
-        Text("MyFinance", style = MaterialTheme.typography.headlineMedium)
+        Text(tr("MyFinance"), style = MaterialTheme.typography.headlineMedium)
         Button(onClick = onUnlock, modifier = Modifier.padding(top = 24.dp)) { Text(stringResource(R.string.unlock)) }
     }
 }

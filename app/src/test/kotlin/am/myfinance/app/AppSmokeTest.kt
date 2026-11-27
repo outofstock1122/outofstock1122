@@ -145,4 +145,18 @@ class AppSmokeTest {
         click("Transactions"); waitText("Yandex"); shot("dark-02-transactions")
         click("Settings"); shot("dark-06-settings")
     }
+
+    @Test @Config(qualifiers = "hy-w412dp-h915dp-xxhdpi")
+    fun `armenian ui renders`() {
+        am.myfinance.core.i18n.I18n.override = "hy"
+        try {
+            waitText("346,710"); shot("hy-01-dashboard")
+            click("Գործարքներ"); waitText("Yandex"); shot("hy-02-transactions")
+            click("SAS Supermarket"); shot("hy-03-detail"); back()
+            click("Վերլուծություն"); waitText("Խնայողության"); shot("hy-04-analytics")
+            click("Բյուջե"); waitText("Մնացել"); waitText("Մթերք"); shot("hy-05-budgets")
+            click("Պարամետրեր"); shot("hy-06-settings")
+            click("Կարգավորումներ"); shot("hy-07-preferences"); back()
+        } finally { am.myfinance.core.i18n.I18n.override = null }
+    }
 }

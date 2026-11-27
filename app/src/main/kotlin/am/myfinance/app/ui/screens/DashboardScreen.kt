@@ -1,5 +1,7 @@
 package am.myfinance.app.ui.screens
 
+import am.myfinance.core.i18n.tr
+
 import am.myfinance.app.R
 import am.myfinance.app.service.PaymentNotificationListener
 import am.myfinance.app.ui.common.LocalRegional
@@ -165,13 +167,13 @@ fun DashboardScreen(nav: NavHostController, vm: DashboardViewModel = hiltViewMod
             item {
                 val dupColor = FinanceTheme.colors.warning; val dangerColor = FinanceTheme.colors.danger; val primary = MaterialTheme.colorScheme.primary
                 val rows = buildList {
-                    if (!listener) add(Triple(Icons.Filled.NotificationsOff, "Notification access is off", dangerColor to "sources"))
-                    if (qc != null && qc.possibleDuplicates > 0) add(Triple(Icons.Filled.ContentCopy, "${stringResource(R.string.possible_duplicates)}: ${qc.possibleDuplicates} · not counted", dupColor to "duplicates"))
+                    if (!listener) add(Triple(Icons.Filled.NotificationsOff, tr("Notification access is off"), dangerColor to "sources"))
+                    if (qc != null && qc.possibleDuplicates > 0) add(Triple(Icons.Filled.ContentCopy, tr("%1\$s: %2\$s · not counted", stringResource(R.string.possible_duplicates), qc.possibleDuplicates), dupColor to "duplicates"))
                     if (qc != null && qc.uncategorized > 0) add(Triple(Icons.Filled.HelpOutline, "${stringResource(R.string.uncategorized)}: ${qc.uncategorized}", primary to "transactions?filter=uncategorized"))
                     val other = if (qc == null) 0 else qc.total - qc.uncategorized - qc.possibleDuplicates
-                    if (other > 0) add(Triple(Icons.Filled.ReportProblem, "${stringResource(R.string.data_quality)}: $other", dupColor to "quality"))
+                    if (other > 0) add(Triple(Icons.Filled.ReportProblem, "${stringResource(R.string.data_quality)}: ${other}", dupColor to "quality"))
                 }
-                if (rows.isNotEmpty()) ListGroup(title = "Needs attention") {
+                if (rows.isNotEmpty()) ListGroup(title = tr("Needs attention")) {
                     rows.forEachIndexed { i, (icon, text, target) ->
                         if (i > 0) RowDivider(56)
                         AlertRow(icon, text, target.first) { nav.navigate(target.second) }
@@ -201,7 +203,7 @@ fun DashboardScreen(nav: NavHostController, vm: DashboardViewModel = hiltViewMod
                                 Column(Modifier.weight(1f)) { Text(stringResource(R.string.expenses), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant); MoneyText(p.totals.expenseMinor, cur, style = MaterialTheme.typography.titleLarge) }
                                 Column(Modifier.weight(1f)) { Text(stringResource(R.string.income), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant); MoneyText(p.totals.incomeMinor, cur, style = MaterialTheme.typography.titleLarge, color = FinanceTheme.colors.income) }
                             }
-                            if (p.totals.refundsMinor > 0) Text("Includes −${formatMinor(p.totals.refundsMinor, cur)} refunds", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (p.totals.refundsMinor > 0) Text(tr("Includes −%1\$s refunds", formatMinor(p.totals.refundsMinor, cur)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (p.daily.size > 1) {
                                 Spacer(Modifier.height(8.dp))
                                 val days = if (p.daily.size > 62) p.daily.groupBy { it.date.withDayOfMonth(1) }.map { (m, l) -> DayPoint(m, l.sumOf { it.expenseMinor }, l.sumOf { it.incomeMinor }, l.sumOf { it.count }) } else p.daily
@@ -217,7 +219,7 @@ fun DashboardScreen(nav: NavHostController, vm: DashboardViewModel = hiltViewMod
             item {
                 val p = pv
                 if (p != null && p.categories.isNotEmpty()) {
-                    SectionCard(title = "By category", action = stringResource(R.string.nav_analytics), onAction = { nav.navigate("analytics") }, contentPadding = PaddingValues(14.dp)) {
+                    SectionCard(title = tr("By category"), action = stringResource(R.string.nav_analytics), onAction = { nav.navigate("analytics") }, contentPadding = PaddingValues(14.dp)) {
                         val palette = FinanceTheme.colors.chart
                         val slices = p.categories.mapIndexed { i, s -> ChartSlice(categoryLabel(s.key, s.label), s.amountMinor, s.colorArgb?.let { Color(it) } ?: palette[i % palette.size], formatMinor(s.amountMinor, cur)) }
                         DonutChart(slices, stringResource(R.string.expenses), formatMinor(p.totals.expenseMinor, cur), maxLegend = 6)
@@ -225,8 +227,8 @@ fun DashboardScreen(nav: NavHostController, vm: DashboardViewModel = hiltViewMod
                 }
             }
             item {
-                ListGroup(title = stringResource(R.string.nav_transactions), action = "All", onAction = { nav.openTransactions() }) {
-                    if (recent.isEmpty()) Text("No transactions yet. Enable notification access and choose your banking apps in Settings → Monitored apps.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ListGroup(title = stringResource(R.string.nav_transactions), action = tr("All"), onAction = { nav.openTransactions() }) {
+                    if (recent.isEmpty()) Text(tr("No transactions yet. Enable notification access and choose your banking apps in Settings → Monitored apps."), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     recent.forEachIndexed { i, t ->
                         if (i > 0) RowDivider()
                         TransactionListItem(t) { nav.navigate("transaction/${t.id}") }
@@ -256,9 +258,9 @@ private fun HeroCard(d: Dashboard?, cur: am.myfinance.core.money.CurrencyCode) {
                 color = if (spent > limit) Color(0xFFFF8A80) else onHero, trackColor = onHero.copy(alpha = 0.25f), strokeCap = StrokeCap.Round, drawStopIndicator = {},
             )
             Spacer(Modifier.height(6.dp))
-            Text("Budgets: ${formatMinor(spent, cur)} of ${formatMinor(limit, cur)} · left ${formatMinor(limit - spent, cur)}", style = MaterialTheme.typography.labelMedium, color = onHero.copy(alpha = 0.85f))
+            Text(tr("Budgets: %1\$s of %2\$s · left %3\$s", formatMinor(spent, cur), formatMinor(limit, cur), formatMinor(limit - spent, cur)), style = MaterialTheme.typography.labelMedium, color = onHero.copy(alpha = 0.85f))
         }
-        if ((d?.month?.unconvertedCount ?: 0) > 0) Text("${d!!.month.unconvertedCount} foreign-currency transaction(s) not included — add an exchange rate", style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFE0B2))
+        if ((d?.month?.unconvertedCount ?: 0) > 0) Text(tr("%1\$s foreign-currency transaction(s) not included — add an exchange rate", d!!.month.unconvertedCount), style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFE0B2))
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(onHero.copy(alpha = 0.12f)).padding(vertical = 10.dp)) {
             listOf(stringResource(R.string.today) to (d?.today ?: 0), stringResource(R.string.yesterday) to (d?.yesterday ?: 0), stringResource(R.string.last_7_days) to (d?.last7 ?: 0)).forEachIndexed { i, (label, v) ->

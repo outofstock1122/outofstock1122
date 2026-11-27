@@ -69,10 +69,10 @@ fun MyFinanceNavHost(startDestination: String, deepLink: String?) {
                             selected = current?.startsWith(t.route) == true,
                             onClick = { nav.navigateTab(t.route) },
                             icon = {
-                                if (t.route == "transactions" && uncategorized > 0) BadgedBox(badge = { Badge { Text(if (uncategorized > 99) "99+" else "$uncategorized") } }) { Icon(t.icon, null) }
+                                if (t.route == "transactions" && uncategorized > 0) BadgedBox(badge = { Badge { Text(if (uncategorized > 99) "99+" else "${uncategorized}") } }) { Icon(t.icon, null) }
                                 else Icon(t.icon, null)
                             },
-                            label = { Text(stringResource(t.label), maxLines = 1, softWrap = false, style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified)) },
+                            label = { am.myfinance.ui.components.AutoSizeText(stringResource(t.label), androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified)) },
                         )
                     }
                 }
@@ -117,4 +117,4 @@ fun MyFinanceNavHost(startDestination: String, deepLink: String?) {
 }
 
 // Transactions route without argument (bottom bar target)
-fun NavHostController.openTransactions(filter: String? = null) = navigate(if (filter == null) "transactions" else "transactions?filter=$filter")
+fun NavHostController.openTransactions(filter: String? = null) = navigate(if (filter == null) "transactions" else "transactions?filter=${filter}")
