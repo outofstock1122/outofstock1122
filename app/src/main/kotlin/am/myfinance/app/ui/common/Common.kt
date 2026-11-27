@@ -183,7 +183,7 @@ fun TransactionListItem(t: TransactionRow, onClick: () -> Unit) {
         IconBadge(CategoryIcons.of(t.categoryIcon), color, size = 42)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(t.merchantDisplay ?: t.merchantRaw ?: typeLabel(t.type), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(t.merchantDisplay ?: t.merchantRaw ?: if (t.type == "EXPENSE") "Unknown merchant" else typeLabel(t.type), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val sub = buildList {
                 add(rs.formatTime(t.occurredAt))
                 add(t.categoryName ?: stringResource(R.string.uncategorized))

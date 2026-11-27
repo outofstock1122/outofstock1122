@@ -175,7 +175,8 @@ fun AnalyticsScreen(nav: NavHostController, vm: AnalyticsViewModel = hiltViewMod
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { PeriodSelector(preset, custom, { p, c -> vm.preset.value = p; vm.custom.value = c }) }
             item { Row(Modifier.padding(horizontal = 16.dp)) { FilterChip(compare, { vm.compare.value = !compare }, { Text("Compare with previous period") }) } }
-            val rep = r ?: return@LazyColumn
+            val rep = r
+            if (rep == null) { item { androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)) }; return@LazyColumn }
             val t = rep.totals
             item {
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -185,7 +186,14 @@ fun AnalyticsScreen(nav: NavHostController, vm: AnalyticsViewModel = hiltViewMod
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StatTile(stringResource(R.string.net_cash_flow), t.netCashFlowMinor, cur, Modifier.weight(1f))
-                        StatTile("Savings rate", 0, cur, Modifier.weight(1f).let { it }, sub = ReportMath.savingsRateBp(t.incomeMinor, t.expenseMinor)?.let { "${it / 100}.${(kotlin.math.abs(it) % 100).toString().padStart(2, '0')}%" } ?: "No income data")
+                        val sr = ReportMath.savingsRateBp(t.incomeMinor, t.expenseMinor)
+                        androidx.compose.material3.Card(Modifier.weight(1f), shape = MaterialTheme.shapes.medium, colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                            Column(Modifier.padding(14.dp)) {
+                                Text("Savings rate", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(sr?.let { "${it / 100}.${(kotlin.math.abs(it) % 100).toString().padStart(2, '0')}%" } ?: "—", style = MaterialTheme.typography.titleMedium)
+                                Text(if (sr == null) "No income data" else "of income saved", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StatTile("Avg. transaction", ReportMath.averageMinor(t.grossExpenseMinor, t.transactionCount.toLong()), cur, Modifier.weight(1f))

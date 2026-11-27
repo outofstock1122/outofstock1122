@@ -153,10 +153,10 @@ fun DashboardScreen(nav: NavHostController, vm: DashboardViewModel = hiltViewMod
                     val limit = dd?.budgetLimitMinor
                     if (dd != null && limit != null) {
                         Spacer(Modifier.height(10.dp))
-                        BudgetBar(dd.month.expenseMinor, limit)
+                        BudgetBar(limit - (dd.budgetRemainingMinor ?: 0), limit)
                         Spacer(Modifier.height(6.dp))
                         val rem = dd.budgetRemainingMinor ?: 0
-                        Text("${stringResource(R.string.remaining_budget)}: ${formatMinor(rem, cur)} / ${formatMinor(limit, cur)}", style = MaterialTheme.typography.bodySmall,
+                        Text("Budgets: ${formatMinor(limit - rem, cur)} spent of ${formatMinor(limit, cur)} · ${stringResource(R.string.remaining_budget).lowercase()} ${formatMinor(rem, cur)}", style = MaterialTheme.typography.bodySmall,
                             color = if (rem < 0) FinanceTheme.colors.danger else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if ((dd?.month?.unconvertedCount ?: 0) > 0) Text("${dd!!.month.unconvertedCount} foreign-currency transaction(s) not included — add an exchange rate", style = MaterialTheme.typography.bodySmall, color = FinanceTheme.colors.warning)

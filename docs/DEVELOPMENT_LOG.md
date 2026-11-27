@@ -1,0 +1,44 @@
+# Development log
+
+## Environment (Stage 1)
+Linux build container, JDK 21, Gradle 8.14.3, Android SDK platform 35 + build-tools 35.0.0 (installed during setup),
+AGP 8.7.3, Kotlin 2.0.21, KSP, Compose BOM 2024.12, Room 2.6.1, Hilt 2.53.1. No emulator/physical device available
+(no KVM) → runtime verified with Robolectric (real Application, Hilt, Room, Compose UI rendered to screenshots).
+Maven Central rate-limited this environment; Google's official Central mirror is listed first in `settings.gradle.kts`.
+
+## Completed (all stages)
+- Core money/currency/normalization; domain accounting & reconciliation engine
+- Notification parsers (Google Wallet, Samsung Wallet, generic EN/RU/HY bank & SMS, user regex templates), OTP filter,
+  NotificationListenerService with monitored-app selection, SMS sender allow-list, diagnostics & test playground
+- Deduplication with confidence scores, review queue, manual merge/separate, audit trail
+- Categorization (rules, merchant defaults, learned history, offline EN/RU/HY dictionary), correction scopes with preview
+- Transactions: list (paging, search, filters, sort), detail, add/edit, refunds, reversals, transfers, exclusion, history
+- Dashboard, financial calendar, analytics & reports with period comparison, CSV/XLSX export
+- Budgets with alerts, recurring payment detection, expense groups, cards, merchants, exchange rates
+- Data quality center; backups (manual/automatic, encrypted, folder copy, verified, atomic restore with safety copy)
+- Security: biometric lock, Keystore secrets, privacy controls, delete-all
+- Optional AI: Gemini cloud + Gemini Nano on-device, consent & paid-tier gates, audits, category suggestions,
+  findings approval workflow, grounded assistant, cost tracking/limits
+- Localization: EN/RU/HY for navigation, dashboard, categories, groups, notifications; per-app language (Android 13+)
+
+## Test results (final run)
+125 tests, 0 failures: core 10, domain 27, notifications 16, categorization 8, analytics 7, ai 23, data 27, security 2,
+backup 4, app end-to-end UI 1. Debug and signed release APKs build.
+
+## Known limitations / honest notes
+1. **Bank notification formats**: real formats of Armenian banking apps were not available. The generic parser handles
+   common EN/RU/HY patterns and was tested on realistic synthetic samples; your banks may need a custom parser
+   (Parser diagnostics → Custom parsers) or a built-in one added from real samples.
+2. Google Wallet notification text varies by version/locale; parser handles "amount with card ••1234" style.
+3. Detailed screens (settings sub-pages, dialogs) are English-only so far; strings for them still need extracting.
+4. Not run on a physical S26 Ultra; screen sizes verified at 412×915 dp under Robolectric. On-device AI availability and
+   One UI battery behaviour must be confirmed on the phone.
+5. The release build is R8-minified; it builds and is signed, but minified runtime was not exercised by automated tests
+   (keep rules are in `app/proguard-rules.pro`). If anything misbehaves, use the debug APK and report it.
+6. Daily buckets use the zone offset at period start (exact for Asia/Yerevan; ±1 h near DST changes in other zones).
+7. Cross-currency internal transfers must be linked manually.
+8. Loan principal/interest split is stored only if notifications provide it (none of the tested formats do).
+
+## Next steps
+Collect real notification samples from your banks → add dedicated parsers; extract remaining strings for RU/HY;
+on-device verification on the S26 Ultra; add Room migration tests when schema v2 is introduced.

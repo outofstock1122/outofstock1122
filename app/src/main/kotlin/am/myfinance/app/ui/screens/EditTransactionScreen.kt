@@ -76,7 +76,7 @@ class EditTransactionViewModel @Inject constructor(handle: SavedStateHandle, pri
 
     suspend fun load(zone: java.time.ZoneId, primary: String): TxForm {
         val t = if (id == 0L) null else db.transactions().get(id) ?: return TxForm(currency = primary)
-        if (t == null) return TxForm(currency = primary)
+        if (t == null) return TxForm(currency = primary, date = LocalDate.now(zone), time = java.time.LocalTime.now(zone).withSecond(0).withNano(0).toString())
         val at = Instant.ofEpochMilli(t.occurredAt).atZone(zone)
         return TxForm(
             Money(t.amountMinor, CurrencyCode.of(t.currency)).decimal.stripTrailingZeros().toPlainString(), t.currency, t.merchantRaw.orEmpty(),

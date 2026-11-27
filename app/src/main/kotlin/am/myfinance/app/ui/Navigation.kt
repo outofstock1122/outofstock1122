@@ -72,7 +72,7 @@ fun MyFinanceNavHost(startDestination: String, deepLink: String?) {
                                 if (t.route == "transactions" && uncategorized > 0) BadgedBox(badge = { Badge { Text(if (uncategorized > 99) "99+" else "$uncategorized") } }) { Icon(t.icon, null) }
                                 else Icon(t.icon, null)
                             },
-                            label = { Text(stringResource(t.label)) },
+                            label = { Text(stringResource(t.label), maxLines = 1, softWrap = false, style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified)) },
                         )
                     }
                 }

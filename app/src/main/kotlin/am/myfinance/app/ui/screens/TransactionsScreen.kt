@@ -100,7 +100,7 @@ class TransactionsViewModel @Inject constructor(query: TransactionQueryRepositor
     val groups = ref.groups.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val zone = settings.preferences.map { it.regional.zoneId }
 
-    val items: Flow<PagingData<TxItem>> = combine(filter.debounce(250), zone) { f, z -> f to z }.flatMapLatest { (f, z) ->
+    val items: Flow<PagingData<TxItem>> = combine(filter.debounce { f -> if (f.text.isBlank()) 0L else 250L }, zone) { f, z -> f to z }.flatMapLatest { (f, z) ->
         query.paged(f).map { pd ->
             pd.map { TxItem.Row(it) as TxItem }.insertSeparators { before, after ->
                 val a = (after as? TxItem.Row)?.row ?: return@insertSeparators null
@@ -167,7 +167,9 @@ fun TransactionsScreen(nav: NavHostController, arg: String?, vm: TransactionsVie
             }
         },
     ) { padding ->
-        if (items.itemCount == 0) {
+        val loading = items.loadState.refresh is androidx.paging.LoadState.Loading
+        if (loading && items.itemCount == 0) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().padding(padding))
+        else if (items.itemCount == 0) {
             EmptyState(Icons.Filled.ReceiptLong, "No transactions", if (filter.isDefault) "Payments from your monitored apps will appear here automatically." else "Nothing matches these filters.", Modifier.padding(padding))
         }
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {

@@ -61,6 +61,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class CalendarMonth(val month: YearMonth, val days: Map<LocalDate, DayPoint>, val high: Set<LocalDate>)
@@ -69,7 +70,12 @@ data class CalendarMonth(val month: YearMonth, val days: Map<LocalDate, DayPoint
 @HiltViewModel
 class CalendarViewModel @Inject constructor(private val stats: StatsRepository, private val query: TransactionQueryRepository) : BaseViewModel() {
     val month = MutableStateFlow(YearMonth.now())
-    val selected = MutableStateFlow<LocalDate?>(LocalDate.now())
+    val selected = MutableStateFlow<LocalDate?>(null)
+
+    init {
+        // "Today" is defined by the configured time zone (Asia/Yerevan by default), not the device zone.
+        viewModelScope.launch { val today = LocalDate.now(stats.regional().zoneId); month.value = YearMonth.from(today); selected.value = today }
+    }
     val data = combine(stats.changes, month) { _, m -> m }.mapLatest { m ->
         val days = stats.daily(DateRange(m.atDay(1), m.atEndOfMonth()))
         // High-spend detection uses the last 90 days as baseline, so a single month doesn't hide outliers.
@@ -95,7 +101,7 @@ fun CalendarScreen(nav: NavHostController, vm: CalendarViewModel = hiltViewModel
             item {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { vm.month.value = month.minusMonths(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous month") }
-                    Text("${month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()).replaceFirstChar { it.uppercase() }} ${month.year}", Modifier.weight(1f).clickable { vm.month.value = YearMonth.now() }, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge)
+                    Text("${month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()).replaceFirstChar { it.uppercase() }} ${month.year}", Modifier.weight(1f).clickable { vm.month.value = YearMonth.now(rs.zoneId) }, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge)
                     IconButton(onClick = { vm.month.value = month.plusMonths(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next month") }
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
@@ -113,7 +119,7 @@ fun CalendarScreen(nav: NavHostController, vm: CalendarViewModel = hiltViewModel
                 Column(Modifier.padding(horizontal = 8.dp)) {
                     cells.chunked(7).forEach { week ->
                         Row(Modifier.fillMaxWidth()) {
-                            week.forEach { day -> DayCell(day, d?.days?.get(day), day != null && d?.high?.contains(day) == true, day == selected, Modifier.weight(1f)) { vm.selected.value = day } }
+                            week.forEach { day -> DayCell(day, d?.days?.get(day), day != null && d?.high?.contains(day) == true, day == selected, LocalDate.now(rs.zoneId), Modifier.weight(1f)) { vm.selected.value = day } }
                             repeat(7 - week.size) { Box(Modifier.weight(1f)) }
                         }
                     }
@@ -146,7 +152,7 @@ fun CalendarScreen(nav: NavHostController, vm: CalendarViewModel = hiltViewModel
 }
 
 @Composable
-private fun DayCell(day: LocalDate?, p: DayPoint?, high: Boolean, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun DayCell(day: LocalDate?, p: DayPoint?, high: Boolean, selected: Boolean, today: LocalDate, modifier: Modifier, onClick: () -> Unit) {
     if (day == null) { Box(modifier.aspectRatio(0.8f)); return }
     val bg = when { high -> FinanceTheme.colors.danger.copy(alpha = 0.15f); (p?.expenseMinor ?: 0) > 0 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.07f); else -> MaterialTheme.colorScheme.surface }
     Column(
@@ -155,7 +161,7 @@ private fun DayCell(day: LocalDate?, p: DayPoint?, high: Boolean, selected: Bool
             .clickable(onClick = onClick).padding(3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.labelMedium, color = if (day == LocalDate.now()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+        Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.labelMedium, color = if (day == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
         if (p != null && p.expenseMinor != 0L) Text(compact(p.expenseMinor), fontSize = 9.sp, color = if (high) FinanceTheme.colors.danger else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         if (p != null && p.incomeMinor > 0) Text("+" + compact(p.incomeMinor), fontSize = 9.sp, color = FinanceTheme.colors.income, maxLines = 1)
         if (p != null && p.count > 0) Text("${p.count}×", fontSize = 8.sp, color = MaterialTheme.colorScheme.outline)
@@ -167,7 +173,7 @@ private fun compact(minor: Long): String {
     val major = minor / 100
     return when {
         kotlin.math.abs(major) >= 1_000_000 -> "${major / 100_000 / 10.0}M"
-        kotlin.math.abs(major) >= 10_000 -> "${major / 1000}k"
+        kotlin.math.abs(major) >= 100_000 -> "${major / 1000}k"
         kotlin.math.abs(major) >= 1_000 -> "${major / 100 / 10.0}k"
         else -> major.toString()
     }
