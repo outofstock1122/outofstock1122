@@ -92,7 +92,42 @@ import javax.inject.Inject
 class AiViewModel @Inject constructor(
     private val settings: SettingsRepository, private val secrets: SecretStore, val ai: AiRepository, private val gateway: AiGateway,
     tools: FinanceTools, private val onDevice: OnDeviceGeminiClient, private val scheduler: WorkScheduler, private val db: AppDatabase,
+    private val cloud: am.myfinance.ai.GeminiCloudClient,
 ) : BaseViewModel() {
+    val cloudCheck = MutableStateFlow<String?>(null)
+    val cloudModels = MutableStateFlow<List<String>>(emptyList())
+
+    /** Lists the models this key can use and sends one tiny test request (no financial data). */
+    fun checkCloud() = viewModelScope.launch {
+        busy.value = true
+        val s = ai_.value
+        val sb = StringBuilder()
+        try {
+            if (!hasKey.value && s.proxyBaseUrl.isBlank()) { sb.append(tr("✖ No API key saved")); return@launch }
+            val models = runCatching { cloud.listModels() }
+            models.onSuccess { list ->
+                cloudModels.value = list.filter { it.startsWith("gemini") }.sorted()
+                sb.append(tr("✔ Key accepted by Google. Models available: %1\$s", list.count { it.startsWith("gemini") }))
+                if (s.model !in list) sb.append('\n').append(tr("✖ Model “%1\$s” is not available for this key — pick one below", s.model))
+                else sb.append('\n').append(tr("✔ Model “%1\$s” is available", s.model))
+            }.onFailure { sb.append(tr("✖ Key check failed: %1\$s", it.message ?: it.javaClass.simpleName)) }
+            if (!s.cloudAllowed) {
+                sb.append('\n').append(tr("✖ Cloud AI is blocked until: AI enabled, cloud enabled, consent given and paid tier confirmed."))
+            } else if (models.isSuccess) {
+                val t0 = System.currentTimeMillis()
+                runCatching { cloud.generate(am.myfinance.ai.LlmRequest("Reply with JSON {\"ok\":true}", "ping", jsonOutput = true, maxOutputTokens = 20)) }
+                    .onSuccess { sb.append('\n').append(tr("✔ Test request answered in %1\$s ms", System.currentTimeMillis() - t0)) }
+                    .onFailure { sb.append('\n').append(tr("✖ Test request failed: %1\$s", it.message ?: it.javaClass.simpleName)) }
+            }
+        } finally {
+            cloudCheck.value = sb.toString()
+            am.myfinance.app.service.CrashLog.log("cloud check: ${sb.toString().replace("\n", " | ")}")
+            busy.value = false
+        }
+    }
+
+    fun useCloudOnly() = act { settings.putAi(ai_.value.copy(enabled = true, onDeviceEnabled = false, cloudEnabled = true)); scheduler.scheduleAll() }
+
     val ai_ = settings.preferences.map { it.ai }.stateIn(viewModelScope, SharingStarted.Eagerly, AiSettings())
     val usage = settings.preferences.map { settings.usage() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val open = ai.openFindings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -211,6 +246,19 @@ fun AiSettingsScreen(nav: NavHostController, vm: AiViewModel = hiltViewModel()) 
                 OutlinedTextField(proxy, { proxy = it }, Modifier.fillMaxWidth(), label = { Text(tr("Proxy base URL (optional)")) }, singleLine = true)
                 OutlinedTextField(model, { model = it }, Modifier.fillMaxWidth(), label = { Text(tr("Model")) }, singleLine = true)
                 TextButton(onClick = { vm.update { a -> a.copy(proxyBaseUrl = proxy.trim(), model = model.trim().ifBlank { "gemini-2.5-flash" }) } }) { Text(tr("Save endpoint")) }
+                val check by vm.cloudCheck.collectAsStateWithLifecycle()
+                val models by vm.cloudModels.collectAsStateWithLifecycle()
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { vm.checkCloud() }, enabled = !busy) { Text(tr("Check connection")) }
+                    if (s.onDeviceEnabled || !s.cloudEnabled || !s.enabled) OutlinedButton(onClick = { if (!s.dataSharingConsent) consentDialog = true; vm.useCloudOnly() }) { Text(tr("Use cloud only")) }
+                }
+                check?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                if (models.isNotEmpty()) {
+                    Text(tr("Tap a model to use it:"), style = MaterialTheme.typography.labelMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        models.forEach { m -> FilterChip(s.model == m, { model = m; vm.update { a -> a.copy(model = m) } }, { Text(m) }) }
+                    }
+                }
                 Text(if (s.cloudAllowed) tr("✔ Cloud AI is allowed") else tr("Cloud AI is blocked until: AI enabled, cloud enabled, consent given and paid tier confirmed."), style = MaterialTheme.typography.labelMedium, color = if (s.cloudAllowed) FinanceTheme.colors.income else MaterialTheme.colorScheme.onSurfaceVariant)
             }
             SectionCard(title = tr("Costs & limits")) {

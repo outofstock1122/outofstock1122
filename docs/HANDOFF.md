@@ -1,6 +1,6 @@
 # Handoff — continuing MyFinance in a new session
 
-## State (v1.1.10, versionCode 14)
+## State (v1.1.11, versionCode 15)
 - Branch `claude/brave-newton-cyp9vz`. All tests pass (`./gradlew test`), debug + signed release APKs build.
 - Read first: README.md, docs/TECHNICAL.md, docs/FINANCIAL_RULES.md, docs/ACCEPTANCE.md, docs/DEVELOPMENT_LOG.md.
 - User: Galaxy S26 Ultra, One UI, Armenia (AMD, Asia/Yerevan). Speaks Russian; wants Armenian UI fully localized.
@@ -38,10 +38,9 @@ If it regresses: ask for Settings → Parser diagnostics → Check → "Check no
 Duplicate LazyColumn keys (source id == history id). Rule: when one LazyColumn has several items() blocks, prefix keys.
 For future crashes ask the user for Settings → "Send diagnostic report" (CrashLog.kt, v1.1.8+).
 
-## OPEN: "AI doesn't work" (reported on 1.1.9)
-Cause unknown. v1.1.10 logs AI engine selection/errors. Ask the user to try the assistant, then send the diagnostic report
-and a screenshot of Settings → AI (on-device status line). Device: Galaxy S26 Ultra (SM-S948B), Android 17 (SDK 37);
-ML Kit GenAI Prompt API is pinned to 1.0.0-beta2 — may be too old for this device's AICore.
+## AI: user uses CLOUD ONLY (model gemini-4-hydrogen, paid key)
+1.1.10 report: cloud OK but slow (thinking) → 30 s timeout. 1.1.11: 60 s timeout, thinkingLevel=low with auto-fallback,
+"Check connection" in AI settings. If still slow/failing, ask for a diagnostic report (look for "ai CLOUD" lines).
 
 ## Other notes / backlog
 - Gmail/e-mail apps and SMS apps only read allowed senders (Monitored apps → app → senders).

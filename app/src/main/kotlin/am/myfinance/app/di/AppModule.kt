@@ -39,11 +39,13 @@ object AppModule {
             .build()
 
     @Provides @Singleton
-    fun gateway(store: RoomAiStore, settings: SettingsRepository, secrets: SecretStore, onDevice: OnDeviceGeminiClient): AiGateway {
-        val cloud: LlmClient = GeminiCloudClient(
-            settings = { runBlocking { settings.current().ai } },
-            apiKeyProvider = { secrets.get(SecretStore.GEMINI_API_KEY) },
-        )
+    fun cloudClient(settings: SettingsRepository, secrets: SecretStore): GeminiCloudClient = GeminiCloudClient(
+        settings = { runBlocking { settings.current().ai } },
+        apiKeyProvider = { secrets.get(SecretStore.GEMINI_API_KEY) },
+    )
+
+    @Provides @Singleton
+    fun gateway(store: RoomAiStore, cloud: GeminiCloudClient, onDevice: OnDeviceGeminiClient): AiGateway {
         return AiGateway(store, am.myfinance.app.service.LoggingLlmClient(cloud), am.myfinance.app.service.LoggingLlmClient(onDevice), zone = ZoneId.of("Asia/Yerevan"))
     }
 }

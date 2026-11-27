@@ -184,6 +184,33 @@ class CloudClientTest {
         assertThat(h["x-goog-api-key"]).isEqualTo("test-key"); code to body
     })
 
+    @Test fun `thought parts are skipped, thinking headroom added, google error text surfaced`() = runTest {
+        var sent = ""
+        val c = GeminiCloudClient({ READY }, { "test-key" }, transport = { _, _, body, _ -> sent = body
+            200 to """{"candidates":[{"content":{"parts":[{"text":"thinking...","thought":true},{"text":"{\"answer\":\"ok\"}"}]},"finishReason":"STOP"}]}""" })
+        assertThat(c.generate(LlmRequest("s", "u", maxOutputTokens = 300)).text).isEqualTo("{\"answer\":\"ok\"}")
+        assertThat(sent).contains("\"maxOutputTokens\":${300 + GeminiCloudClient.THINKING_HEADROOM}")
+        val e = runCatching { client(404, """{"error":{"code":404,"message":"models/x is not found for API version v1beta"}}""").generate(LlmRequest("s", "u")) }.exceptionOrNull()
+        assertThat(e?.message).contains("models/x is not found")
+        val empty = runCatching { client(200, """{"candidates":[{"content":{"parts":[]},"finishReason":"MAX_TOKENS"}]}""").generate(LlmRequest("s", "u")) }.exceptionOrNull()
+        assertThat(empty?.message).contains("MAX_TOKENS")
+        assertThat(GeminiCloudClient.parseModelList("""{"models":[{"name":"models/gemini-x","supportedGenerationMethods":["generateContent"]},{"name":"models/embed","supportedGenerationMethods":["embedContent"]}]}""")).containsExactly("gemini-x")
+        assertThat(ResponseValidator.stripFences("Sure! {\"a\":1} hope it helps")).isEqualTo("{\"a\":1}")
+    }
+
+    @Test fun `thinking level is sent to newer models and dropped once if rejected`() = runTest {
+        val bodies = mutableListOf<String>()
+        val c = GeminiCloudClient({ READY.copy(model = "gemini-test-nolevel") }, { "k" }, transport = { _, _, body, _ ->
+            bodies += body
+            if (body.contains("thinkingLevel")) 400 to """{"error":{"message":"Unknown name \"thinkingLevel\" at 'generation_config.thinking_config'"}}"""
+            else 200 to """{"candidates":[{"content":{"parts":[{"text":"{}"}]}}]}"""
+        })
+        assertThat(c.generate(LlmRequest("s", "u")).text).isEqualTo("{}")
+        assertThat(c.generate(LlmRequest("s", "u2")).text).isEqualTo("{}")
+        assertThat(bodies.count { it.contains("thinkingLevel") }).isEqualTo(1)
+        assertThat(bodies).hasSize(3)
+    }
+
     @Test fun `parses gemini response and usage`() = runTest {
         val r = client(200, """{"candidates":[{"content":{"parts":[{"text":"{\"findings\":[]}"}]}}],"usageMetadata":{"promptTokenCount":12,"candidatesTokenCount":5}}""")
             .generate(LlmRequest("s", "u"))
