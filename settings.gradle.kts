@@ -27,4 +27,8 @@ include(
     ":analytics",
     ":ai",
     ":data",
+    ":security",
+    ":backup",
+    ":ui",
+    ":app",
 )

@@ -35,6 +35,7 @@ import androidx.room.PrimaryKey
         Index("merchantKey"),
     ],
 )
+@kotlinx.serialization.Serializable
 data class TransactionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val amountMinor: Long,
@@ -92,6 +93,7 @@ enum class ParseStatus { PARSED, FAILED, REPEAT, IGNORED }
         Index("transactionId"), Index("postedAt"), Index("parseStatus"), Index("contentHash"),
     ],
 )
+@kotlinx.serialization.Serializable
 data class RawNotificationEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val sourcePackage: String,
@@ -120,6 +122,7 @@ data class RawNotificationEntity(
 )
 
 @Entity(tableName = "notification_sources")
+@kotlinx.serialization.Serializable
 data class NotificationSourceEntity(
     @PrimaryKey val packageName: String,
     val label: String,
@@ -132,6 +135,7 @@ data class NotificationSourceEntity(
 )
 
 @Entity(tableName = "categories", indices = [Index(value = ["systemKey"], unique = true), Index("name")])
+@kotlinx.serialization.Serializable
 data class CategoryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -151,6 +155,7 @@ data class CategoryEntity(
     foreignKeys = [ForeignKey(entity = CategoryEntity::class, parentColumns = ["id"], childColumns = ["categoryId"], onDelete = ForeignKey.CASCADE)],
     indices = [Index("categoryId")],
 )
+@kotlinx.serialization.Serializable
 data class SubcategoryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val categoryId: Long,
@@ -163,6 +168,7 @@ data class SubcategoryEntity(
     foreignKeys = [ForeignKey(entity = CategoryEntity::class, parentColumns = ["id"], childColumns = ["defaultCategoryId"], onDelete = ForeignKey.SET_NULL)],
     indices = [Index(value = ["normalizedName"], unique = true), Index("defaultCategoryId")],
 )
+@kotlinx.serialization.Serializable
 data class MerchantEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val originalName: String,
@@ -174,6 +180,7 @@ data class MerchantEntity(
 )
 
 @Entity(tableName = "payment_cards", indices = [Index("lastFour")])
+@kotlinx.serialization.Serializable
 data class PaymentCardEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -188,6 +195,7 @@ data class PaymentCardEntity(
 )
 
 @Entity(tableName = "expense_groups", indices = [Index(value = ["systemKey"], unique = true)])
+@kotlinx.serialization.Serializable
 data class ExpenseGroupEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -206,6 +214,7 @@ enum class BudgetPeriod { MONTHLY, WEEKLY, YEARLY, CUSTOM }
     ],
     indices = [Index("categoryId"), Index("expenseGroupId")],
 )
+@kotlinx.serialization.Serializable
 data class BudgetEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -226,6 +235,7 @@ data class BudgetEntity(
 enum class RecurringStatus { SUGGESTED, CONFIRMED, DISMISSED }
 
 @Entity(tableName = "recurring_payments", indices = [Index(value = ["merchantKey", "currency"], unique = true)])
+@kotlinx.serialization.Serializable
 data class RecurringPaymentEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val merchantKey: String,
@@ -248,6 +258,7 @@ data class RecurringPaymentEntity(
     foreignKeys = [ForeignKey(entity = CategoryEntity::class, parentColumns = ["id"], childColumns = ["categoryId"], onDelete = ForeignKey.CASCADE)],
     indices = [Index("categoryId"), Index("active")],
 )
+@kotlinx.serialization.Serializable
 data class CategorizationRuleEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -269,9 +280,11 @@ data class CategorizationRuleEntity(
 )
 
 @Entity(tableName = "app_settings")
+@kotlinx.serialization.Serializable
 data class AppSettingEntity(@PrimaryKey val key: String, val value: String)
 
 @Entity(tableName = "transaction_audit_log", indices = [Index("transactionId"), Index("timestamp")])
+@kotlinx.serialization.Serializable
 data class TransactionAuditLogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     /** Not a FK: history survives deletion of the transaction. */
@@ -286,6 +299,7 @@ data class TransactionAuditLogEntity(
 )
 
 @Entity(tableName = "currency_rates", indices = [Index(value = ["currency", "effectiveFromEpochDay"], unique = true)])
+@kotlinx.serialization.Serializable
 data class CurrencyRateEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val currency: String,
@@ -303,6 +317,7 @@ data class CurrencyRateEntity(
     ],
     indices = [Index(value = ["outgoingId"], unique = true), Index(value = ["incomingId"], unique = true)],
 )
+@kotlinx.serialization.Serializable
 data class LinkedTransferEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val outgoingId: Long,
@@ -312,6 +327,7 @@ data class LinkedTransferEntity(
 )
 
 @Entity(tableName = "parser_templates", indices = [Index("packageName")])
+@kotlinx.serialization.Serializable
 data class ParserTemplateEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -325,6 +341,7 @@ data class ParserTemplateEntity(
 enum class FindingStatus { OPEN, ACCEPTED, REJECTED, DISMISSED }
 
 @Entity(tableName = "ai_findings", indices = [Index("transactionId"), Index("status"), Index("runId")])
+@kotlinx.serialization.Serializable
 data class AiFindingEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val runId: Long?,
@@ -345,6 +362,7 @@ data class AiFindingEntity(
 )
 
 @Entity(tableName = "ai_audit_runs", indices = [Index("startedAt")])
+@kotlinx.serialization.Serializable
 data class AiAuditRunEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val startedAt: Long,
@@ -358,7 +376,9 @@ data class AiAuditRunEntity(
 )
 
 @Entity(tableName = "ai_audit_state")
+@kotlinx.serialization.Serializable
 data class AiAuditStateEntity(@PrimaryKey val transactionId: Long, val fingerprint: String, val auditedAt: Long)
 
 @Entity(tableName = "ai_cache", indices = [Index("createdAt")])
+@kotlinx.serialization.Serializable
 data class AiCacheEntity(@PrimaryKey val key: String, val value: String, val createdAt: Long)
