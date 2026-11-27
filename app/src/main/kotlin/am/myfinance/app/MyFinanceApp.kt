@@ -1,0 +1,36 @@
+package am.myfinance.app
+
+import am.myfinance.app.service.Notifier
+import am.myfinance.app.work.WorkScheduler
+import am.myfinance.data.repo.DatabaseSeeder
+import android.app.Application
+import androidx.hilt.work.HiltWorkerFactory
+import androidx.work.Configuration
+import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltAndroidApp
+class MyFinanceApp : Application(), Configuration.Provider {
+    @Inject lateinit var workerFactory: HiltWorkerFactory
+    @Inject lateinit var seeder: DatabaseSeeder
+    @Inject lateinit var scheduler: WorkScheduler
+    @Inject lateinit var notifier: Notifier
+
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().setWorkerFactory(workerFactory).setMinimumLoggingLevel(android.util.Log.WARN).build()
+
+    override fun onCreate() {
+        super.onCreate()
+        notifier.createChannels()
+        appScope.launch {
+            seeder.seedIfNeeded()
+            scheduler.scheduleAll()
+        }
+    }
+}

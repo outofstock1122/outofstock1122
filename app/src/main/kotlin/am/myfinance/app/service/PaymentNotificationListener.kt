@@ -1,0 +1,110 @@
+package am.myfinance.app.service
+
+import am.myfinance.data.db.AppDatabase
+import am.myfinance.data.ingest.IngestionService
+import am.myfinance.data.repo.SettingsRepository
+import am.myfinance.notifications.parser.NotificationInput
+import android.app.Notification
+import android.content.ComponentName
+import android.content.Context
+import android.provider.Settings
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import android.util.Log
+import androidx.core.app.NotificationManagerCompat
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import javax.inject.Inject
+
+/**
+ * Receives notifications posted by OTHER apps. Only packages the user enabled in "Monitored apps" are read;
+ * everything else is dropped immediately without inspecting its content.
+ *
+ * Lifecycle notes (Android / One UI):
+ *  - The system binds this service while notification access is granted, and re-binds it after reboot,
+ *    app update or process death — no BOOT_COMPLETED receiver is needed.
+ *  - On (re)connect we re-scan currently active notifications; processing is idempotent, so nothing is
+ *    double-counted, and payments that arrived while we were not bound but are still in the shade are caught up.
+ *  - Work is done on a background dispatcher, serialized by a mutex (ordering matters for deduplication).
+ */
+@AndroidEntryPoint
+class PaymentNotificationListener : NotificationListenerService() {
+    @Inject lateinit var ingestion: IngestionService
+    @Inject lateinit var db: AppDatabase
+    @Inject lateinit var settings: SettingsRepository
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, e -> Log.e(TAG, "Ingestion failed", e) })
+    private val mutex = Mutex()
+    @Volatile private var monitored: Set<String> = emptySet()
+
+    override fun onCreate() {
+        super.onCreate()
+        scope.launch { db.sources().observeAll().collectLatest { list -> monitored = list.filter { it.enabled }.map { it.packageName }.toSet() } }
+    }
+
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        scope.launch {
+            settings.put(SettingsRepository.K.LISTENER_LAST_CONNECTED, System.currentTimeMillis())
+            monitored = db.sources().enabledPackages().toSet()
+            val active = runCatching { activeNotifications }.getOrNull().orEmpty()
+            active.filter { it.packageName in monitored }.forEach { handle(it) }
+        }
+    }
+
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected()
+        // Ask the system to bind us again (e.g. after the process was trimmed).
+        runCatching { requestRebind(ComponentName(this, PaymentNotificationListener::class.java)) }
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        if (sbn.packageName == packageName) return
+        if (sbn.packageName !in monitored) return // unrelated apps: content never read
+        scope.launch { handle(sbn) }
+    }
+
+    private suspend fun handle(sbn: StatusBarNotification) {
+        val n = sbn.notification ?: return
+        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return // group summaries duplicate their children
+        val extras = n.extras ?: return
+        val input = NotificationInput(
+            packageName = sbn.packageName,
+            title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
+            text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(),
+            bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString(),
+            subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString(),
+            postedAt = sbn.postTime,
+        )
+        if (input.title.isNullOrBlank() && input.body.isBlank()) return
+        mutex.withLock {
+            settings.put(SettingsRepository.K.LISTENER_LAST_EVENT, System.currentTimeMillis())
+            ingestion.process(input, sbn.key)
+        }
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val TAG = "MyFinanceListener"
+
+        fun isEnabled(ctx: Context): Boolean = NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
+
+        fun settingsIntent(ctx: Context) = android.content.Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).apply {
+            putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, ComponentName(ctx, PaymentNotificationListener::class.java).flattenToString())
+        }
+
+        fun fallbackSettingsIntent() = android.content.Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+    }
+}

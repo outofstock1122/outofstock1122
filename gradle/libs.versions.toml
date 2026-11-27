@@ -60,6 +60,8 @@ biometric = { module = "androidx.biometric:biometric", version.ref = "biometric"
 datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 documentfile = { module = "androidx.documentfile:documentfile", version = "1.0.1" }
+mlkit-genai-prompt = { module = "com.google.mlkit:genai-prompt", version = "1.0.0-beta2" }
+fragment-ktx = { module = "androidx.fragment:fragment-ktx", version = "1.8.5" }
 javax-inject = { module = "javax.inject:javax.inject", version = "1" }
 junit = { module = "junit:junit", version.ref = "junit" }
 truth = { module = "com.google.truth:truth", version.ref = "truth" }
