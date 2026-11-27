@@ -45,3 +45,6 @@ on-device verification on the S26 Ultra; add Room migration tests when schema v2
 
 ## 2026-11-27 — Ameria issue resolved
 User confirmed on v1.1.6 that My Ameria notifications now create transactions (after listener rebind fix).
+
+## 2026-11-27 — v1.1.7 (versionCode 11)
+User reports the app "closes by itself". Added local crash diagnostics (CrashLog: uncaught exception file + ApplicationExitInfo + event log) shown in Parser diagnostics → Check → "If the app closes by itself" with Copy. Automatic listener recovery on start no longer toggles the component state (only requestRebind); the toggle stays on explicit user taps. Ameria parsing confirmed correct on device (1000 status+ArCa merged, 1500 status separate).

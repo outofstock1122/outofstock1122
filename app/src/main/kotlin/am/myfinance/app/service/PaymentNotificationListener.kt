@@ -174,12 +174,16 @@ class PaymentNotificationListener : NotificationListenerService() {
          * Forces the system to bind the listener again. After an APK update Samsung/Android sometimes keeps access
          * "on" but never re-binds; toggling the component state is the standard workaround.
          */
-        fun requestReconnect(ctx: Context) {
+        fun requestReconnect(ctx: Context, toggleComponent: Boolean = true) {
             val cn = ComponentName(ctx, PaymentNotificationListener::class.java)
-            val pm = ctx.packageManager
-            runCatching {
-                pm.setComponentEnabledSetting(cn, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP)
-                pm.setComponentEnabledSetting(cn, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+            CrashLog.event(ctx, if (toggleComponent) "listener reconnect (toggle)" else "listener rebind")
+            if (toggleComponent) {
+                // Only on an explicit user tap: toggling the component state can make some One UI builds restart the app.
+                val pm = ctx.packageManager
+                runCatching {
+                    pm.setComponentEnabledSetting(cn, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+                    pm.setComponentEnabledSetting(cn, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+                }
             }
             runCatching { NotificationListenerService.requestRebind(cn) }
         }

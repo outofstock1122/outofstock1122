@@ -130,8 +130,17 @@ class ParserViewModel @Inject constructor(
     fun checkShade() = act {
         refreshStatus()
         val svc = PaymentNotificationListener.instance
-        if (svc == null) { PaymentNotificationListener.requestReconnect(ctx); throw am.myfinance.data.repo.ValidationException(tr("Listener is not connected. Reconnecting — try again in a few seconds.")) }
+        if (svc == null) { PaymentNotificationListener.requestReconnect(ctx, toggleComponent = false); throw am.myfinance.data.repo.ValidationException(tr("Listener is not connected. Reconnecting — try again in a few seconds.")) }
         shade.value = svc.inspectShade()
+    }
+
+    val crashReport = MutableStateFlow<String?>(null)
+    fun loadCrashReport() = viewModelScope.launch { crashReport.value = withContext(Dispatchers.IO) { am.myfinance.app.service.CrashLog.report(ctx) } }
+    fun clearCrashReport() = viewModelScope.launch { withContext(Dispatchers.IO) { am.myfinance.app.service.CrashLog.clear(ctx) }; loadCrashReport(); say(tr("Crash log cleared")) }
+    fun copyCrashReport() {
+        val text = crashReport.value ?: return
+        ctx.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("MyFinance crash log", text))
+        say(tr("Copied — paste it into the chat"))
     }
 
     fun retryFailed() = act { say(tr("Re-parsed: %1\$s became transactions", ingestion.reprocessFailed())) }
@@ -205,6 +214,19 @@ private fun ShadeCheck(vm: ParserViewModel, nav: NavHostController) {
                     Button(onClick = { vm.checkShade() }) { Text(tr("Check notifications in the shade")) }
                     androidx.compose.material3.OutlinedButton(onClick = { vm.retryFailed() }) { Text(tr("Re-parse failures")) }
                     TextButton(onClick = { vm.reconnect() }) { Text(tr("Reconnect")) }
+                }
+            }
+        }
+        item {
+            val report by vm.crashReport.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { vm.loadCrashReport() }
+            SectionCard {
+                Text(tr("If the app closes by itself"), style = MaterialTheme.typography.titleSmall)
+                Text(tr("Android's record of why MyFinance was closed and the last error. It stays on the phone; copy it and send it to the developer."), style = MaterialTheme.typography.bodySmall)
+                report?.let { androidx.compose.foundation.text.selection.SelectionContainer { Text(it, style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), maxLines = 40, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.OutlinedButton(onClick = { vm.copyCrashReport() }) { Text(tr("Copy")) }
+                    TextButton(onClick = { vm.clearCrashReport() }) { Text(tr("Clear")) }
                 }
             }
         }

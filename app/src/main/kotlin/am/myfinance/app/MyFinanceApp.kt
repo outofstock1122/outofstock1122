@@ -28,15 +28,17 @@ class MyFinanceApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        am.myfinance.app.service.CrashLog.install(this)
         notifier.createChannels()
         appScope.launch {
             seeder.seedIfNeeded()
             scheduler.scheduleAll()
             runCatching { ingestion.reprocessFailed() }
-            // Give the system a few seconds to bind the listener; if it still isn't bound, force a rebind.
+            // Give the system a few seconds to bind the listener; if it still isn't bound, ask for a rebind.
+            // No component toggle here: doing that automatically on every start could restart the app on One UI.
             kotlinx.coroutines.delay(5_000)
             if (am.myfinance.app.service.PaymentNotificationListener.isBroken(this@MyFinanceApp)) {
-                am.myfinance.app.service.PaymentNotificationListener.requestReconnect(this@MyFinanceApp)
+                am.myfinance.app.service.PaymentNotificationListener.requestReconnect(this@MyFinanceApp, toggleComponent = false)
             }
         }
     }

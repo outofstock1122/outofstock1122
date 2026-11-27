@@ -806,6 +806,11 @@ object Translations {
         "Still not connected: open notification access, turn MyFinance off and on again" to "Դեռ միացված չէ. բացեք ծանուցումների հասանելիությունը, անջատեք և նորից միացրեք MyFinance-ը",
         "Payment detection is working again" to "Վճարումների ճանաչումը կրկին աշխատում է",
         "Payment detection is not working (Android disconnected it after the update) — tap to fix" to "Վճարումների ճանաչումը չի աշխատում (Android-ը անջատել է այն թարմացումից հետո) — սեղմեք՝ ուղղելու",
+        "Crash log cleared" to "Վթարների մատյանը մաքրված է",
+        "Copied — paste it into the chat" to "Պատճենված է — տեղադրեք այն չատում",
+        "If the app closes by itself" to "Եթե հավելվածն ինքնիրեն փակվում է",
+        "Android's record of why MyFinance was closed and the last error. It stays on the phone; copy it and send it to the developer." to "Android-ի գրառումն այն մասին, թե ինչու է MyFinance-ը փակվել, և վերջին սխալը։ Այն մնում է հեռախոսում. պատճենեք և ուղարկեք մշակողին։",
+        "Copy" to "Պատճենել",
     )
     val ru: Map<String, String> = hashMapOf(
         "  AI wording · numbers verified against your data" to "Формулировка ИИ · цифры сверены с вашими данными",
@@ -1611,5 +1616,10 @@ object Translations {
         "Still not connected: open notification access, turn MyFinance off and on again" to "Всё ещё не подключено: откройте доступ к уведомлениям, выключите и снова включите MyFinance",
         "Payment detection is working again" to "Распознавание платежей снова работает",
         "Payment detection is not working (Android disconnected it after the update) — tap to fix" to "Распознавание платежей не работает (Android отключил его после обновления) — нажмите, чтобы исправить",
+        "Crash log cleared" to "Журнал сбоев очищен",
+        "Copied — paste it into the chat" to "Скопировано — вставьте в чат",
+        "If the app closes by itself" to "Если приложение закрывается само",
+        "Android's record of why MyFinance was closed and the last error. It stays on the phone; copy it and send it to the developer." to "Запись Android о том, почему MyFinance закрылся, и последняя ошибка. Остаётся на телефоне; скопируйте и отправьте разработчику.",
+        "Copy" to "Копировать",
     )
 }
