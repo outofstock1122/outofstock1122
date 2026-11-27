@@ -9,6 +9,11 @@ object MessagingSources {
         "com.samsung.android.messaging",
         "com.google.android.apps.messaging",
         "com.android.mms",
+        // E-mail apps: full of newsletters and receipts from anyone — only bank senders you list are read.
+        "com.google.android.gm",
+        "com.samsung.android.email.provider",
+        "com.microsoft.office.outlook",
+        "ru.yandex.mail",
     )
 
     fun isMessagingApp(pkg: String) = pkg in PACKAGES

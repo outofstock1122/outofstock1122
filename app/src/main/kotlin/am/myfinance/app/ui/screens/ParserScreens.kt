@@ -88,7 +88,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ParserViewModel @Inject constructor(
-    quality: DataQualityRepository, private val ref: ReferenceRepository, private val settings: SettingsRepository, private val db: AppDatabase,
+    private val quality: DataQualityRepository, private val ref: ReferenceRepository, private val settings: SettingsRepository, private val db: AppDatabase,
     @ApplicationContext private val ctx: android.content.Context,
 ) : BaseViewModel() {
     val recent = quality.recentNotifications(300).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -108,6 +108,9 @@ class ParserViewModel @Inject constructor(
         }
         return head + tr("\n\nAttempts:\n") + r.attempts.joinToString("\n") { "${it.first}: ${it.second}" }
     }
+
+    fun dismiss(id: Long) = act(tr("Hidden — content erased from the phone")) { quality.dismissFailed(id) }
+    fun dismissAll() = act(tr("All failures hidden")) { quality.dismissAllFailed() }
 
     fun saveTemplate(t: ParserTemplateEntity) = act(tr("Parser saved")) { ref.saveTemplate(t) }
     fun deleteTemplate(id: Long) = act(tr("Parser deleted")) { ref.deleteTemplate(id) }
@@ -158,6 +161,10 @@ private fun NotificationLog(vm: ParserViewModel, onlyFailed: Boolean, nav: NavHo
     val rs = LocalRegional.current
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Text(stats, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (onlyFailed && list.isNotEmpty()) item {
+            Text(tr("If a message here is not a payment (newsletter, promo, chat), hide it. If it IS a payment, add a custom parser for it."), style = MaterialTheme.typography.bodySmall)
+            androidx.compose.material3.OutlinedButton(onClick = { vm.dismissAll() }) { Text(tr("Hide all — none of these are payments")) }
+        }
         if (list.isEmpty()) item { EmptyState(Icons.Filled.CheckCircle, if (onlyFailed) tr("No failures") else tr("No notifications yet"), tr("Only financial-looking notifications from monitored apps are stored. OTP codes are never stored.")) }
         items(list, key = { it.id }) { n: RawNotificationEntity ->
             SectionCard(Modifier.clickable(enabled = n.transactionId != null) { nav.navigate("transaction/${n.transactionId}") }) {
@@ -172,6 +179,10 @@ private fun NotificationLog(vm: ParserViewModel, onlyFailed: Boolean, nav: NavHo
                 n.parseError?.let { Text(tr("Reason: %1\$s", it), style = MaterialTheme.typography.bodySmall, color = FinanceTheme.colors.danger) }
                 if (n.parsedAmount != null) Text(tr("→ %1\$s %2\$s %3\$s · %4\$s · •%5\$s · tx #%6\$s", n.parsedKind, n.parsedAmount, n.parsedCurrency, n.parsedMerchant ?: tr("no merchant"), n.parsedCard ?: "?", n.transactionId ?: "–"), style = MaterialTheme.typography.labelSmall)
                 n.decisionLog?.let { Text(it, style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (n.parseStatus == ParseStatus.FAILED) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.Button(onClick = { vm.dismiss(n.id) }) { Text(tr("Not a payment — hide")) }
+                    TextButton(onClick = { nav.navigate("sources") }) { Text(tr("Filter senders")) }
+                }
             }
         }
     }

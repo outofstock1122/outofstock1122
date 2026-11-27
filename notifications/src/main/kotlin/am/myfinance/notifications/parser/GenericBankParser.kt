@@ -23,6 +23,9 @@ class GenericBankParser : NotificationParser {
         val amount = TextExtractors.primaryAmount(input.body) ?: TextExtractors.primaryAmount(text)
         if (kind == null && amount == null) return ParseOutcome.NotFinancial("no financial keywords or amounts")
         if (amount == null && TextExtractors.looksPromotional(text)) return ParseOutcome.NotFinancial("promotional message")
+        // Real payment alerts are short. A long text with a payment-ish word but no amount (newsletters, policy
+        // e-mails mentioning "paid services") is not a failed payment — don't flood diagnostics with it.
+        if (amount == null && text.length > 300) return ParseOutcome.NotFinancial("long message without an amount")
         if (amount == null) return ParseOutcome.Failed("financial keyword '${kind}' found but no amount with currency", id)
         if (kind == null && TextExtractors.looksPromotional(text)) return ParseOutcome.NotFinancial("promotional message")
         if (kind == null) {

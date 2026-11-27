@@ -153,4 +153,11 @@ class ParserTest {
         assertThat(MessagingSources.senderAllowed("EXAMPLEBANK", listOf("examplebank"))).isTrue()
         assertThat(MessagingSources.senderAllowed("Mom", listOf("examplebank"))).isFalse()
     }
+
+    @Test fun `long newsletter mentioning paid services is not a failure`() {
+        val email = "Updates to Discord's Policies. We wanted to let you know that we're updating our Terms of Service, Privacy Policy, and Paid Services Terms. " +
+            "These updates reflect how our business and services are evolving, address changes in applicable laws, and provide greater clarity about using our services."
+        assertThat(parse("com.google.android.gm", "Discord", email)).isInstanceOf(ParseOutcome.NotFinancial::class.java)
+        assertThat(MessagingSources.isMessagingApp("com.google.android.gm")).isTrue()
+    }
 }

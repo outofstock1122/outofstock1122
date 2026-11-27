@@ -58,5 +58,8 @@ class DataQualityRepository @Inject constructor(private val db: AppDatabase, pri
         return out
     }
 
+    suspend fun dismissFailed(id: Long) = db.notifications().dismiss(id)
+    suspend fun dismissAllFailed() = db.notifications().dismissAllFailed()
+
     suspend fun pruneDiagnostics(retentionDays: Int) = db.notifications().pruneDiagnostics(clock.now() - retentionDays * 86_400_000L)
 }

@@ -770,6 +770,12 @@ object Translations {
         "new" to "նոր",
         "%1\$s%% vs prev." to "%1\$s%% նախորդի համեմատ",
         "automatic" to "ավտոմատ",
+        "Hidden — content erased from the phone" to "Թաքցված է — բովանդակությունը ջնջվել է հեռախոսից",
+        "All failures hidden" to "Բոլոր ձախողումները թաքցված են",
+        "If a message here is not a payment (newsletter, promo, chat), hide it. If it IS a payment, add a custom parser for it." to "Եթե այստեղ հաղորդագրությունը վճարում չէ (տեղեկագիր, գովազդ, զրույց), թաքցրեք այն։ Եթե վճարում է, ավելացրեք դրա համար սեփական վերլուծիչ։",
+        "Hide all — none of these are payments" to "Թաքցնել բոլորը — սրանցից ոչ մեկը վճարում չէ",
+        "Not a payment — hide" to "Վճարում չէ — թաքցնել",
+        "Filter senders" to "Զտել ուղարկողներին",
     )
     val ru: Map<String, String> = hashMapOf(
         "  AI wording · numbers verified against your data" to "Формулировка ИИ · цифры сверены с вашими данными",
@@ -1539,5 +1545,11 @@ object Translations {
         "new" to "новое",
         "%1\$s%% vs prev." to "%1\$s%% к прошлому",
         "automatic" to "автоматически",
+        "Hidden — content erased from the phone" to "Скрыто — содержимое удалено с телефона",
+        "All failures hidden" to "Все ошибки скрыты",
+        "If a message here is not a payment (newsletter, promo, chat), hide it. If it IS a payment, add a custom parser for it." to "Если сообщение здесь не платёж (рассылка, реклама, переписка) — скройте его. Если это платёж — добавьте для него свой парсер.",
+        "Hide all — none of these are payments" to "Скрыть все — это не платежи",
+        "Not a payment — hide" to "Не платёж — скрыть",
+        "Filter senders" to "Фильтр отправителей",
     )
 }

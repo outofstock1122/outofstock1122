@@ -185,7 +185,12 @@ interface RawNotificationDao {
     @Query("SELECT * FROM raw_notifications WHERE transactionId IN (:txIds)") suspend fun forTransactions(txIds: List<Long>): List<RawNotificationEntity>
     @Query("SELECT * FROM raw_notifications WHERE sourcePackage = :pkg AND notificationKey = :key AND postedAt = :postedAt AND contentHash = :hash LIMIT 1")
     suspend fun findExact(pkg: String, key: String, postedAt: Long, hash: String): RawNotificationEntity?
-    @Query("SELECT * FROM raw_notifications ORDER BY receivedAt DESC LIMIT :limit") fun observeRecent(limit: Int): Flow<List<RawNotificationEntity>>
+    @Query("SELECT * FROM raw_notifications WHERE parseStatus != 'IGNORED' ORDER BY receivedAt DESC LIMIT :limit") fun observeRecent(limit: Int): Flow<List<RawNotificationEntity>>
+    /** "Not a payment": keeps only the dedup fingerprint (so re-delivery stays ignored) and erases the content. */
+    @Query("UPDATE raw_notifications SET parseStatus = 'IGNORED', title = NULL, text = NULL, decisionLog = NULL, parseError = 'dismissed by user' WHERE id = :id AND parseStatus = 'FAILED'")
+    suspend fun dismiss(id: Long)
+    @Query("UPDATE raw_notifications SET parseStatus = 'IGNORED', title = NULL, text = NULL, decisionLog = NULL, parseError = 'dismissed by user' WHERE parseStatus = 'FAILED'")
+    suspend fun dismissAllFailed()
     @Query("SELECT * FROM raw_notifications WHERE parseStatus = 'FAILED' ORDER BY receivedAt DESC LIMIT 500") fun observeFailed(): Flow<List<RawNotificationEntity>>
     @Query("SELECT COUNT(*) FROM raw_notifications WHERE parseStatus = 'FAILED'") fun observeFailedCount(): Flow<Int>
     @Query("UPDATE raw_notifications SET transactionId = :to WHERE transactionId = :from") suspend fun relink(from: Long, to: Long)
