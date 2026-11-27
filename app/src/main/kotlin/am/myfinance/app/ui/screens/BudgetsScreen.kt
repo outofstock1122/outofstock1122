@@ -1,0 +1,235 @@
+package am.myfinance.app.ui.screens
+
+import am.myfinance.analytics.BudgetState
+import am.myfinance.app.R
+import am.myfinance.app.ui.common.BackTopBar
+import am.myfinance.app.ui.common.LocalRegional
+import am.myfinance.app.ui.common.RootTopBar
+import am.myfinance.app.ui.common.categoryLabel
+import am.myfinance.app.ui.common.currency
+import am.myfinance.app.ui.common.groupLabel
+import am.myfinance.core.money.AmountParser
+import am.myfinance.core.money.CurrencyCode
+import am.myfinance.core.money.Money
+import am.myfinance.data.db.BudgetEntity
+import am.myfinance.data.db.BudgetPeriod
+import am.myfinance.data.db.RecurringPaymentEntity
+import am.myfinance.data.db.RecurringStatus
+import am.myfinance.data.repo.BudgetRepository
+import am.myfinance.data.repo.BudgetStatus
+import am.myfinance.data.repo.RecurringRepository
+import am.myfinance.data.repo.ReferenceRepository
+import am.myfinance.data.repo.SettingsRepository
+import am.myfinance.data.repo.StatsRepository
+import am.myfinance.ui.components.BudgetBar
+import am.myfinance.ui.components.ConfirmDialog
+import am.myfinance.ui.components.EmptyState
+import am.myfinance.ui.components.MoneyText
+import am.myfinance.ui.components.SectionCard
+import am.myfinance.ui.components.formatMinor
+import am.myfinance.ui.theme.FinanceTheme
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.NavHostController
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.stateIn
+import java.time.LocalDate
+import javax.inject.Inject
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class BudgetsViewModel @Inject constructor(
+    private val budgets: BudgetRepository, stats: StatsRepository, private val settings: SettingsRepository, ref: ReferenceRepository,
+    private val recurring: RecurringRepository, db: am.myfinance.data.db.AppDatabase,
+) : BaseViewModel() {
+    val statuses = combine(stats.changes, db.budgets().observeAll()) { _, _ -> }.mapLatest { budgets.all(LocalDate.now(settings.current().regional.zoneId)) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val categories = ref.categories.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val groups = ref.groups.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val recurringList = recurring.visible.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun save(b: BudgetEntity) = act("Budget saved") { budgets.save(b) }
+    fun delete(id: Long) = act("Budget deleted") { budgets.delete(id) }
+    fun detect() = act { say("Found ${recurring.detect()} recurring payment pattern(s)") }
+    fun setRecurring(id: Long, s: RecurringStatus) = act { recurring.setStatus(id, s) }
+}
+
+@Composable
+fun BudgetsScreen(nav: NavHostController, vm: BudgetsViewModel = hiltViewModel()) {
+    val list by vm.statuses.collectAsStateWithLifecycle()
+    var editing by remember { mutableStateOf<BudgetEntity?>(null) }
+    val cur = currency()
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val snack = remember { SnackbarHostState() }
+    CollectMessages(vm, snack)
+    Scaffold(
+        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection), snackbarHost = { SnackbarHost(snack) },
+        topBar = { RootTopBar(stringResource(R.string.nav_budgets), scroll) { IconButton(onClick = { nav.navigate("recurring") }) { Icon(Icons.Filled.Repeat, "Recurring") } } },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(onClick = { editing = BudgetEntity(0, "", null, null, 0, cur.code, BudgetPeriod.MONTHLY, null, null, 80, true, null) }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("New budget") })
+        },
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (list.isEmpty()) item { EmptyState(Icons.Filled.Savings, "No budgets yet", "Create monthly limits for categories (e.g. Groceries 100,000 ֏) or expense groups. You'll be notified at 80% and when exceeded.") }
+            items(list, key = { it.budget.id }) { s -> BudgetCard(s) { editing = s.budget } }
+            item { Spacer(Modifier.height(80.dp)) }
+        }
+    }
+    editing?.let { b -> BudgetEditor(vm, b) { editing = null } }
+}
+
+@Composable
+private fun BudgetCard(s: BudgetStatus, onClick: () -> Unit) {
+    val cur = CurrencyCode.of(s.budget.currency)
+    val rs = LocalRegional.current
+    SectionCard(Modifier.clickable(onClick = onClick)) {
+        Row {
+            Column(Modifier.weight(1f)) {
+                Text(s.budget.name.ifBlank { s.label }, style = MaterialTheme.typography.titleMedium)
+                Text("${s.label} · ${s.budget.period.name.lowercase()} · ${rs.dateFormatter.format(s.range.start)}–${rs.dateFormatter.format(s.range.endInclusive)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text("${s.progress.percentUsed}%", style = MaterialTheme.typography.titleMedium, color = when (s.progress.state) { BudgetState.EXCEEDED -> FinanceTheme.colors.danger; BudgetState.WARNING -> FinanceTheme.colors.warning; else -> MaterialTheme.colorScheme.primary })
+        }
+        Spacer(Modifier.height(10.dp))
+        BudgetBar(s.spentMinor, s.limitMinor, warnPercent = s.budget.warnPercent)
+        Spacer(Modifier.height(8.dp))
+        Row {
+            Column(Modifier.weight(1f)) { Text("Spent", style = MaterialTheme.typography.labelSmall); MoneyText(s.spentMinor, cur, style = MaterialTheme.typography.bodyMedium) }
+            Column(Modifier.weight(1f)) { Text("Remaining", style = MaterialTheme.typography.labelSmall); MoneyText(s.progress.remainingMinor, cur, style = MaterialTheme.typography.bodyMedium, color = if (s.progress.remainingMinor < 0) FinanceTheme.colors.danger else null) }
+            Column(Modifier.weight(1f)) { Text("Budget", style = MaterialTheme.typography.labelSmall); MoneyText(s.limitMinor, cur, style = MaterialTheme.typography.bodyMedium) }
+        }
+    }
+}
+
+@Composable
+private fun BudgetEditor(vm: BudgetsViewModel, b: BudgetEntity, onDismiss: () -> Unit) {
+    val cats by vm.categories.collectAsStateWithLifecycle()
+    val groups by vm.groups.collectAsStateWithLifecycle()
+    var name by remember { mutableStateOf(b.name) }
+    var amount by remember { mutableStateOf(if (b.limitMinor > 0) Money(b.limitMinor, CurrencyCode.of(b.currency)).decimal.stripTrailingZeros().toPlainString() else "") }
+    var cat by remember { mutableStateOf(b.categoryId) }
+    var group by remember { mutableStateOf(b.expenseGroupId) }
+    var period by remember { mutableStateOf(b.period) }
+    var warn by remember { mutableStateOf(b.warnPercent.toString()) }
+    var startDays by remember { mutableStateOf(b.customStartEpochDay?.toString() ?: "") }
+    var confirmDelete by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (b.id == 0L) "New budget" else "Edit budget") },
+        text = {
+            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, { name = it }, label = { Text("Name (optional)") }, singleLine = true)
+                OutlinedTextField(amount, { amount = it }, label = { Text("Limit (${b.currency})") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                Text("Period", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { BudgetPeriod.entries.forEach { p -> FilterChip(period == p, { period = p }, { Text(p.name.lowercase()) }) } }
+                if (period == BudgetPeriod.CUSTOM) Text("Custom periods run from this month's first day for 30 days by default; edit dates later.", style = MaterialTheme.typography.bodySmall)
+                Text("Applies to", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(cat == null && group == null, { cat = null; group = null }, { Text("All expenses") })
+                    cats.filter { it.systemKey != "uncategorized" }.forEach { c -> FilterChip(cat == c.id, { cat = c.id; group = null }, { Text(categoryLabel(c)) }) }
+                    groups.forEach { g -> FilterChip(group == g.id, { group = g.id; cat = null }, { Text("Group: " + groupLabel(g)) }) }
+                }
+                OutlinedTextField(warn, { warn = it.filter(Char::isDigit).take(3) }, label = { Text("Warn at %") }, singleLine = true)
+                if (b.id != 0L) TextButton(onClick = { confirmDelete = true }) { Text("Delete budget", color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val a = AmountParser.parse(amount)
+                if (a == null || a.signum() <= 0) { vm.say("Enter a positive limit"); return@TextButton }
+                val today = LocalDate.now()
+                vm.save(b.copy(name = name, limitMinor = Money.of(a, CurrencyCode.of(b.currency)).minor, categoryId = cat, expenseGroupId = group, period = period,
+                    warnPercent = warn.toIntOrNull()?.coerceIn(1, 100) ?: 80,
+                    customStartEpochDay = if (period == BudgetPeriod.CUSTOM) (b.customStartEpochDay ?: today.withDayOfMonth(1).toEpochDay()) else null,
+                    customEndEpochDay = if (period == BudgetPeriod.CUSTOM) (b.customEndEpochDay ?: today.withDayOfMonth(1).plusDays(29).toEpochDay()) else null))
+                onDismiss()
+            }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+    if (confirmDelete) ConfirmDialog("Delete budget?", "Transactions are not affected.", "Delete", { vm.delete(b.id); onDismiss() }, { confirmDelete = false }, destructive = true)
+}
+
+@Composable
+fun RecurringScreen(nav: NavHostController, vm: BudgetsViewModel = hiltViewModel()) {
+    val list by vm.recurringList.collectAsStateWithLifecycle()
+    val rs = LocalRegional.current
+    val snack = remember { SnackbarHostState() }
+    CollectMessages(vm, snack)
+    Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = { BackTopBar("Recurring payments", { nav.popBackStack() }) { TextButton(onClick = { vm.detect() }) { Text("Detect") } } }) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { Text("Detected from your history. Next dates and amounts are ESTIMATES — no transaction is ever created from a prediction.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (list.isEmpty()) item { EmptyState(Icons.Filled.Repeat, "Nothing detected yet", "Needs at least 3 regular occurrences (2 for yearly). Tap Detect, or mark a transaction as recurring.") }
+            items(list, key = { it.id }) { r: RecurringPaymentEntity ->
+                val cur = CurrencyCode.of(r.currency)
+                SectionCard(Modifier.clickable { nav.navigate("transactions?filter=merchant:${r.merchantKey}") }) {
+                    Row {
+                        Column(Modifier.weight(1f)) {
+                            Text(r.displayName, style = MaterialTheme.typography.titleMedium)
+                            Text("${r.cadence.lowercase()} · ${r.occurrences} payments · confidence ${r.confidence}%" + if (r.status == RecurringStatus.SUGGESTED) " · suggested" else " · confirmed", style = MaterialTheme.typography.bodySmall)
+                            r.nextExpectedEpochDay?.let { Text("Next expected ≈ ${rs.dateFormatter.format(LocalDate.ofEpochDay(it))} (estimate)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+                        }
+                        Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                            MoneyText(r.expectedAmountMinor, cur)
+                            if (r.amountVaries) Text("varies", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (r.status == RecurringStatus.SUGGESTED) AssistChip({ vm.setRecurring(r.id, RecurringStatus.CONFIRMED) }, { Text("Confirm") })
+                        AssistChip({ vm.setRecurring(r.id, RecurringStatus.DISMISSED) }, { Text("Not recurring") })
+                    }
+                }
+            }
+        }
+    }
+}
