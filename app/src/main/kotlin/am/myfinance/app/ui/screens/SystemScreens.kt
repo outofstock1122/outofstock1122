@@ -282,12 +282,14 @@ fun PreferencesScreen(nav: NavHostController, vm: SystemViewModel = hiltViewMode
         var zone by remember { mutableStateOf(prefs.regional.zoneId.id) }
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionCard(title = stringResource(R.string.language)) {
+                val ctx = LocalContext.current
+                var current by remember { mutableStateOf(AppLanguage.current(ctx)) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("" to "System", "en" to "English", "ru" to "Русский", "hy" to "Հայերեն").forEach { (tag, name) ->
-                        FilterChip(AppCompatDelegate.getApplicationLocales().toLanguageTags() == tag, { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }, { Text(name) })
+                        FilterChip(current == tag, { AppLanguage.set(ctx, tag); current = tag }, { Text(name) })
                     }
                 }
-                Text("Translations cover navigation, dashboard and categories; detailed screens are in English for now.", style = MaterialTheme.typography.labelSmall)
+                Text("Also available in Android Settings → Apps → MyFinance → Language.", style = MaterialTheme.typography.labelSmall)
             }
             SectionCard(title = "Regional") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -422,6 +424,21 @@ fun OnboardingScreen(onDone: () -> Unit, nav: NavHostController, vm: SystemViewM
                 Button(onClick = { vm.put(K.ONBOARDING, true); onDone(); nav.navigate("sources") }) { Text("Choose monitored apps") }
                 TextButton(onClick = { vm.put(K.ONBOARDING, true); onDone() }) { Text("Finish") }
             }
+        }
+    }
+}
+
+/** Per-app language. Android 13+: system LocaleManager (persists, also shown in system settings); older: AppCompat. */
+object AppLanguage {
+    fun current(ctx: android.content.Context): String =
+        if (Build.VERSION.SDK_INT >= 33) ctx.getSystemService(android.app.LocaleManager::class.java).applicationLocales.toLanguageTags().substringBefore(',').substringBefore('-')
+        else AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore(',').substringBefore('-')
+
+    fun set(ctx: android.content.Context, tag: String) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            ctx.getSystemService(android.app.LocaleManager::class.java).applicationLocales = android.os.LocaleList.forLanguageTags(tag)
+        } else {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
         }
     }
 }

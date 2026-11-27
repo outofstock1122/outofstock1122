@@ -213,7 +213,7 @@ fun DashboardScreen(nav: NavHostController, vm: DashboardViewModel = hiltViewMod
                 }
             }
             item {
-                SectionCard(Modifier.padding(horizontal = 16.dp), title = stringResource(R.string.nav_transactions), action = "All", onAction = { nav.openTransactions() }, contentPadding = PaddingValues(vertical = 12.dp)) {
+                SectionCard(Modifier.padding(horizontal = 16.dp), title = stringResource(R.string.nav_transactions), action = "All", onAction = { nav.openTransactions() }, contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)) {
                     if (recent.isEmpty()) Text("No transactions yet. Enable notification access and choose your banking apps in Settings → Monitored apps.", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     recent.forEach { t -> TransactionListItem(t) { nav.navigate("transaction/${t.id}") } }
                 }
