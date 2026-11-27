@@ -38,7 +38,7 @@ class ParserRegistry(
     val parsers: List<NotificationParser> get() = builtInParsers
 
     companion object {
-        fun defaultParsers(): List<NotificationParser> = listOf(GoogleWalletParser(), SamsungWalletParser(), GenericBankParser())
+        fun defaultParsers(): List<NotificationParser> = listOf(GoogleWalletParser(), SamsungWalletParser(), ArcaPipeParser(), GenericBankParser())
     }
 }
 

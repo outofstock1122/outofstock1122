@@ -233,4 +233,19 @@ class AcceptanceTest {
         assertThat(e.expense()).isEqualTo(45_000_00)
         assertThat(e.db.transactions().all().single().categoryId).isEqualTo(e.db.categories().bySystemKey("loans_financial")!!.id)
     }
+
+    @Test fun `ameria status plus arca line is one transfer and two transfers stay two`() = runTest {
+        val e = env(); e.setup()
+        val ameria = BANK
+        e.notify(ameria, "Կատարված է", "1000 AMD փոխանցումը քարտին կատարվել է", at(1, 38))
+        e.notify(ameria, "ԱՐՔԱ գործարքներ", "C2C | 1,000.00 AMD | 4083***2876, | AMERIABANK API GATE, AM | 15.11.2026 01:39", at(1, 39))
+        assertThat(e.db.transactions().count()).isEqualTo(1)
+        assertThat(e.db.transactions().all().single().cardSuffix).isEqualTo("2876")
+        // a second, genuinely separate 1000 AMD transfer two minutes later
+        e.notify(ameria, "Կատարված է", "1000 AMD փոխանցումը քարտին կատարվել է", at(1, 41))
+        e.notify(ameria, "ԱՐՔԱ գործարքներ", "C2C | 1,000.00 AMD | 4083***2876, | AMERIABANK API GATE, AM | 15.11.2026 01:41", at(1, 41))
+        assertThat(e.db.transactions().count()).isEqualTo(2)
+        assertThat(e.db.transactions().all().all { e.db.notifications().forTransaction(it.id).size == 2 }).isTrue()
+        assertThat(e.expense()).isEqualTo(2_000_00)
+    }
 }

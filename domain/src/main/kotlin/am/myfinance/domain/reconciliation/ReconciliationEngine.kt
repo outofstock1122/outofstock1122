@@ -107,8 +107,17 @@ class ReconciliationEngine(private val config: ReconciliationConfig = Reconcilia
             val isStatusProgression = t.status == TransactionStatus.PENDING &&
                 incoming.parsed.kind in setOf(ParsedKind.PURCHASE, ParsedKind.DECLINED) &&
                 samePackage.all { it.kind == ParsedKind.PENDING_HOLD }
-            if (!isStatusProgression) return dq("already has a notification from the same app — treated as a separate purchase")
-            reasons += "same app: pending → ${incoming.parsed.kind} update"
+            // Some banks post two notifications per operation in different formats (e.g. a status message plus a
+            // card-network line). A different format from the same app may describe the same event.
+            val companionFormat = samePackage.all { it.parserId != null && it.parserId != incoming.parsed.parserId }
+            when {
+                isStatusProgression -> reasons += "same app: pending → ${incoming.parsed.kind} update"
+                companionFormat -> {
+                    score += 5; reasons += "same app, different notification format (+5)"
+                    if (samePackage.all { it.kind == incoming.parsed.kind }) { score += 10; reasons += "same operation kind (+10)" }
+                }
+                else -> return dq("already has a notification from the same app — treated as a separate purchase")
+            }
         } else if (cand.sources.isNotEmpty()) {
             score += 5; reasons += "different source app (+5)"
         } else {

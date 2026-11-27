@@ -160,4 +160,26 @@ class ParserTest {
         assertThat(parse("com.google.android.gm", "Discord", email)).isInstanceOf(ParseOutcome.NotFinancial::class.java)
         assertThat(MessagingSources.isMessagingApp("com.google.android.gm")).isTrue()
     }
+
+    @Test fun `ameria arca c2c line`() {
+        val t = parsed("am.ameriabank.mobile", "ԱՐՔԱ գործարքներ", "C2C | 1,000.00 AMD | 4083***2876, | AMERIABANK API GATE, AM | 28.11.2026 01:39")
+        assertThat(t.parserId).isEqualTo("arca_pipe")
+        assertThat(t.kind).isEqualTo(ParsedKind.TRANSFER_OUT)
+        assertThat(t.amount).isEqualTo(BigDecimal("1000.00"))
+        assertThat(t.cardSuffix).isEqualTo("2876")
+        assertThat(t.merchant).isEqualTo("AMERIABANK API GATE")
+    }
+
+    @Test fun `ameria arca purchase with balance`() {
+        val t = parsed("am.ameriabank.mobile", "ԱՐՔԱ գործարքներ", "PURCHASE | 5,500.00 AMD | 4083***2876 | SAS SUPERMARKET, AM | 28.11.2026 14:32 | BALANCE: 120,000.00 AMD")
+        assertThat(t.kind).isEqualTo(ParsedKind.PURCHASE)
+        assertThat(t.merchant).isEqualTo("SAS SUPERMARKET")
+        assertThat(t.balanceAfter).isEqualTo(BigDecimal("120000.00"))
+    }
+
+    @Test fun `ameria status message transfer to card`() {
+        val t = parsed("am.ameriabank.mobile", "Կատարված է", "1500 AMD փոխանցումը քարտին կատարվել է")
+        assertThat(t.kind).isEqualTo(ParsedKind.TRANSFER_OUT)
+        assertThat(t.amount).isEqualTo(BigDecimal("1500"))
+    }
 }

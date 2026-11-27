@@ -146,7 +146,7 @@ class IngestionService @Inject constructor(
         return entities.map { e ->
             Candidate(
                 e.toDomain(),
-                raws[e.id].orEmpty().map { LinkedSource(it.sourcePackage, it.notificationKey, it.contentHash, it.postedAt, it.parsedKind) },
+                raws[e.id].orEmpty().map { LinkedSource(it.sourcePackage, it.notificationKey, it.contentHash, it.postedAt, it.parsedKind, it.parserId) },
                 if (e.type == TransactionType.EXPENSE) db.transactions().refundedSum(e.id) else 0,
             )
         }

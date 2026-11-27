@@ -37,6 +37,8 @@ data class LinkedSource(
     val contentHash: String,
     val postedAt: Long,
     val kind: ParsedKind?,
+    /** Parser that read it — distinguishes different notification formats of the same app. */
+    val parserId: String? = null,
 )
 
 data class Candidate(

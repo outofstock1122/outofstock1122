@@ -44,14 +44,26 @@ class PaymentNotificationListener : NotificationListenerService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, e -> Log.e(TAG, "Ingestion failed", e) })
     private val mutex = Mutex()
     @Volatile private var monitored: Set<String> = emptySet()
+    @Volatile private var connected = false
 
     override fun onCreate() {
         super.onCreate()
-        scope.launch { db.sources().observeAll().collectLatest { list -> monitored = list.filter { it.enabled }.map { it.packageName }.toSet() } }
+        scope.launch {
+            db.sources().observeAll().collectLatest { list ->
+                val now = list.filter { it.enabled }.map { it.packageName }.toSet()
+                val added = now - monitored
+                monitored = now
+                // An app was just enabled: payments already sitting in the shade are recorded right away.
+                if (connected && added.isNotEmpty()) {
+                    runCatching { activeNotifications }.getOrNull().orEmpty().filter { it.packageName in added }.forEach { handle(it) }
+                }
+            }
+        }
     }
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        connected = true
         scope.launch {
             settings.put(SettingsRepository.K.LISTENER_LAST_CONNECTED, System.currentTimeMillis())
             monitored = db.sources().enabledPackages().toSet()
@@ -62,6 +74,7 @@ class PaymentNotificationListener : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
+        connected = false
         // Ask the system to bind us again (e.g. after the process was trimmed).
         runCatching { requestRebind(ComponentName(this, PaymentNotificationListener::class.java)) }
     }
