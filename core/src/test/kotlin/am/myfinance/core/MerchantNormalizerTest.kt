@@ -26,3 +26,10 @@ class MerchantNormalizerTest {
         assertThat(MerchantNormalizer.normalize("SAS SUPERMARKET 00123456 YEREVAN AM")).isEqualTo("sas supermarket")
     }
 }
+
+class MerchantLocationTest {
+    @Test fun `location is stripped only as suffix`() {
+        assertThat(MerchantNormalizer.normalize("Yerevan City")).isEqualTo("yerevan city")
+        assertThat(MerchantNormalizer.similarity("Yerevan City", "YEREVAN CITY SUPERMARKET YEREVAN AM")).isAtLeast(0.85)
+    }
+}

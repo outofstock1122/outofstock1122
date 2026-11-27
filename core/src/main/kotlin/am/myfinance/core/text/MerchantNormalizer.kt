@@ -34,7 +34,6 @@ object MerchantNormalizer {
         "ooo", "zao", "oao", "pao", "ip",            // Russian legal forms (transliterated)
         "spy", "spe", "pbe", "bbe", "fbe", "adz", "aj", "abe",     // Armenian ՍՊԸ, ՓԲԸ, ԲԲԸ, Ա/Ձ (transliterated)
         "sp", "pb", "bb", "a", "dz",
-        "am", "arm", "armenia", "yerevan", "erevan", "ru", "rus", "usa", "us",
         "pos", "www", "com", "the",
         "sq", "sumup", "izettle", "paypal",
     )
@@ -66,8 +65,13 @@ object MerchantNormalizer {
             .filter { it.isNotBlank() && it !in noiseTokens }
             // drop store/terminal numbers like "#12" or long terminal ids, keep short numbers in names
             .filterNot { it.all(Char::isDigit) && it.length >= 4 }
+            .toMutableList()
+        // Location suffixes are noise only at the end ("SAS SUPERMARKET YEREVAN AM"), not inside names ("Yerevan City").
+        while (tokens.size > 1 && tokens.last() in locationSuffixes) tokens.removeAt(tokens.size - 1)
         return tokens.joinToString(" ")
     }
+
+    private val locationSuffixes = setOf("am", "arm", "armenia", "yerevan", "erevan", "ru", "rus", "usa", "us", "gyumri", "vanadzor")
 
     fun tokens(raw: String?): Set<String> = normalize(raw).split(' ').filter { it.isNotBlank() }.toSet()
 
