@@ -26,4 +26,5 @@ include(
     ":categorization",
     ":analytics",
     ":ai",
+    ":data",
 )
