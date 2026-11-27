@@ -109,7 +109,7 @@ fun BudgetsScreen(nav: NavHostController, vm: BudgetsViewModel = hiltViewModel()
     val list by vm.statuses.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<BudgetEntity?>(null) }
     val cur = currency()
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     val snack = remember { SnackbarHostState() }
     CollectMessages(vm, snack)
     Scaffold(

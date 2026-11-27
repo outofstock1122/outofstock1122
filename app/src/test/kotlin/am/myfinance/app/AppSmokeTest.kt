@@ -120,6 +120,7 @@ class AppSmokeTest {
         // (merged wallet+bank SAS counted once; possible duplicate 7,000 NOT counted; salary is income)
         compose.waitUntil(15_000) { compose.onAllNodesWithText("103,290", substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.waitUntil(15_000) { compose.onAllNodesWithText("450,000", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        waitText("346,710")
         shot("01-dashboard")
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Possible duplicate", substring = true).fetchSemanticsNodes().isEmpty() || true }
         click("Transactions"); waitText("Yandex"); shot("02-transactions")
@@ -136,5 +137,12 @@ class AppSmokeTest {
         click("How much did I spend on groceries this month?")
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Computed on device", substring = true).fetchSemanticsNodes().isNotEmpty() }
         shot("11-assistant")
+    }
+
+    @Test @Config(qualifiers = "+night")
+    fun `dark theme renders main screens`() {
+        waitText("346,710"); shot("dark-01-dashboard")
+        click("Transactions"); waitText("Yandex"); shot("dark-02-transactions")
+        click("Settings"); shot("dark-06-settings")
     }
 }

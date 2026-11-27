@@ -31,22 +31,22 @@ private val LightColors = lightColorScheme(
     primary = Teal, onPrimary = Color.White, primaryContainer = Color(0xFFB2EFEC), onPrimaryContainer = Color(0xFF002021),
     secondary = Indigo, onSecondary = Color.White, secondaryContainer = Color(0xFFDEE0FF), onSecondaryContainer = Color(0xFF000F5C),
     tertiary = Color(0xFF8B5000), tertiaryContainer = Color(0xFFFFDCBE),
-    background = Color(0xFFF6F8FA), onBackground = Ink, surface = Color(0xFFFFFFFF), onSurface = Ink,
+    background = Color(0xFFECF0F3), onBackground = Ink, surface = Color(0xFFFFFFFF), onSurface = Ink,
     surfaceVariant = Color(0xFFE6ECEF), onSurfaceVariant = Color(0xFF44505A),
-    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF2F5F7), surfaceContainer = Color(0xFFECF0F3),
-    surfaceContainerHigh = Color(0xFFE6EBEE), surfaceContainerHighest = Color(0xFFE0E6EA),
-    outline = Color(0xFF74808A), outlineVariant = Color(0xFFC4CDD3), error = Color(0xFFBA1A1A),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF4F6F8), surfaceContainer = Color(0xFFE9EEF2),
+    surfaceContainerHigh = Color(0xFFE2E8ED), surfaceContainerHighest = Color(0xFFDAE1E7),
+    outline = Color(0xFF74808A), outlineVariant = Color(0xFFD3DBE1), error = Color(0xFFBA1A1A),
 )
 
 private val DarkColors = darkColorScheme(
     primary = Color(0xFF7DD8D3), onPrimary = Color(0xFF003738), primaryContainer = Color(0xFF004F51), onPrimaryContainer = Color(0xFFB2EFEC),
     secondary = Color(0xFFBAC3FF), onSecondary = Color(0xFF0A1F8A), secondaryContainer = Color(0xFF26349F), onSecondaryContainer = Color(0xFFDEE0FF),
     tertiary = Color(0xFFFFB870), tertiaryContainer = Color(0xFF693C00),
-    background = Color(0xFF0B1116), onBackground = Color(0xFFE1E6EA), surface = Color(0xFF0F161C), onSurface = Color(0xFFE1E6EA),
+    background = Color(0xFF090E12), onBackground = Color(0xFFE1E6EA), surface = Color(0xFF141C23), onSurface = Color(0xFFE1E6EA),
     surfaceVariant = Color(0xFF26313A), onSurfaceVariant = Color(0xFFC0C9D0),
-    surfaceContainerLowest = Color(0xFF070C10), surfaceContainerLow = Color(0xFF131B21), surfaceContainer = Color(0xFF172027),
-    surfaceContainerHigh = Color(0xFF1E2830), surfaceContainerHighest = Color(0xFF26313A),
-    outline = Color(0xFF8A949C), outlineVariant = Color(0xFF3A454E), error = Color(0xFFFFB4AB),
+    surfaceContainerLowest = Color(0xFF141C23), surfaceContainerLow = Color(0xFF1A232B), surfaceContainer = Color(0xFF1F2931),
+    surfaceContainerHigh = Color(0xFF26313A), surfaceContainerHighest = Color(0xFF2E3A44),
+    outline = Color(0xFF8A949C), outlineVariant = Color(0xFF26313A), error = Color(0xFFFFB4AB),
 )
 
 /** Semantic financial colors, adjusted for light/dark. */
@@ -102,3 +102,6 @@ fun MyFinanceTheme(darkTheme: Boolean = isSystemInDarkTheme(), dynamicColor: Boo
 object FinanceTheme {
     val colors: FinanceColors @Composable get() = LocalFinanceColors.current
 }
+
+/** Brand gradient for hero cards. */
+val HeroGradient = listOf(Color(0xFF00696B), Color(0xFF0E5A8A), Color(0xFF2B3F9E))

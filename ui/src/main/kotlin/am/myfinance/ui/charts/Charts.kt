@@ -47,7 +47,7 @@ data class ChartSlice(val label: String, val value: Long, val color: Color, val 
 fun BarChart(
     values: List<Long>, labels: List<String>, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary,
     highlight: Set<Int> = emptySet(), highlightColor: Color = MaterialTheme.colorScheme.error, valueText: (Long) -> String = { it.toString() },
-    secondary: List<Long>? = null, secondaryColor: Color = MaterialTheme.colorScheme.tertiary, height: Int = 160,
+    secondary: List<Long>? = null, secondaryColor: Color = MaterialTheme.colorScheme.tertiary, height: Int = 130,
 ) {
     val anim = remember(values) { Animatable(0f) }
     LaunchedEffect(values) { anim.animateTo(1f, tween(600)) }

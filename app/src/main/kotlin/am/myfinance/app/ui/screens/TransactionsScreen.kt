@@ -17,6 +17,9 @@ import am.myfinance.data.repo.TransactionFilter
 import am.myfinance.data.repo.TransactionQueryRepository
 import am.myfinance.domain.model.TransactionType
 import am.myfinance.ui.components.EmptyState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -146,18 +149,19 @@ fun TransactionsScreen(nav: NavHostController, arg: String?, vm: TransactionsVie
         snackbarHost = { SnackbarHost(snack) },
         floatingActionButton = { ExtendedFloatingActionButton(onClick = { nav.navigate("edit") }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text(stringResource(R.string.add)) }) },
         topBar = {
-            Column(Modifier.padding(top = 8.dp)) {
-                Text(stringResource(R.string.nav_transactions), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 16.dp, top = 32.dp, bottom = 8.dp))
+            Column(Modifier.background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+                Text(stringResource(R.string.nav_transactions), style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 10.dp))
                 Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = filter.text, onValueChange = { vm.filter.value = filter.copy(text = it) }, modifier = Modifier.weight(1f),
                         placeholder = { Text(stringResource(R.string.search_hint)) }, leadingIcon = { Icon(Icons.Filled.Search, null) }, singleLine = true,
+                        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest, focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest, unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant),
                         trailingIcon = { if (filter.text.isNotEmpty()) IconButton(onClick = { vm.filter.value = filter.copy(text = "") }) { Icon(Icons.Filled.Close, null) } },
                         shape = MaterialTheme.shapes.extraLarge,
                     )
                     IconButton(onClick = { sheet = true }) { Icon(Icons.Filled.FilterList, "Filters") }
                 }
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(filter.onlyUncategorized, { vm.filter.value = filter.copy(onlyUncategorized = !filter.onlyUncategorized) }, { Text(stringResource(R.string.uncategorized)) })
                     FilterChip(filter.onlyPossibleDuplicates, { vm.filter.value = filter.copy(onlyPossibleDuplicates = !filter.onlyPossibleDuplicates) }, { Text(stringResource(R.string.possible_duplicates)) })
                     FilterChip(filter.types == setOf(TransactionType.INCOME), { vm.filter.value = filter.copy(types = if (filter.types == setOf(TransactionType.INCOME)) emptySet() else setOf(TransactionType.INCOME)) }, { Text(stringResource(R.string.income)) })
@@ -175,9 +179,19 @@ fun TransactionsScreen(nav: NavHostController, arg: String?, vm: TransactionsVie
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
             items(items.itemCount, key = { i -> when (val it = items.peek(i)) { is TxItem.Header -> "h${it.date}"; is TxItem.Row -> it.row.id; null -> "n$i" } }) { i ->
                 when (val it = items[i]) {
-                    is TxItem.Header -> Text(it.date.format(rs.dateFormatter) + " · " + it.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault()),
-                        Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, bottom = 4.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                    is TxItem.Row -> TransactionListItem(it.row) { nav.navigate("transaction/${it.row.id}") }
+                    is TxItem.Header -> Text(it.date.format(rs.dateFormatter) + " · " + it.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault()).replaceFirstChar { c -> c.uppercase() },
+                        Modifier.fillMaxWidth().padding(start = 20.dp, top = 14.dp, bottom = 6.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    is TxItem.Row -> {
+                        // Rows of one day form a rounded white group with hairline dividers.
+                        val first = i == 0 || items.peek(i - 1) !is TxItem.Row
+                        val last = i == items.itemCount - 1 || items.peek(i + 1) !is TxItem.Row
+                        val r = 16.dp
+                        val shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = if (first) r else 0.dp, topEnd = if (first) r else 0.dp, bottomStart = if (last) r else 0.dp, bottomEnd = if (last) r else 0.dp)
+                        Column(Modifier.padding(horizontal = 12.dp).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLowest)) {
+                            if (!first) am.myfinance.ui.components.RowDivider()
+                            TransactionListItem(it.row) { nav.navigate("transaction/${it.row.id}") }
+                        }
+                    }
                     null -> Spacer(Modifier.height(64.dp))
                 }
             }

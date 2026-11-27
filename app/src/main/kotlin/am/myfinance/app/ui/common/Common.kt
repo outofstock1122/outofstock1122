@@ -105,10 +105,16 @@ fun BackTopBar(title: String, onBack: () -> Unit, scroll: TopAppBarScrollBehavio
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RootTopBar(title: String, scroll: TopAppBarScrollBehavior, actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}) {
-    LargeTopAppBar(
-        title = { Text(title) }, actions = actions, scrollBehavior = scroll,
-        colors = TopAppBarDefaults.largeTopAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer),
+fun RootTopBar(title: String, scroll: TopAppBarScrollBehavior, subtitle: String? = null, actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}) {
+    TopAppBar(
+        title = {
+            Column {
+                Text(title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        actions = actions, scrollBehavior = scroll,
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
     )
 }
 
@@ -128,10 +134,10 @@ fun presetLabel(p: PeriodPreset): String = when (p) {
 /** Horizontal preset chips + custom date-range picker. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PeriodSelector(preset: PeriodPreset, custom: DateRange?, onChange: (PeriodPreset, DateRange?) -> Unit, modifier: Modifier = Modifier) {
+fun PeriodSelector(preset: PeriodPreset, custom: DateRange?, onChange: (PeriodPreset, DateRange?) -> Unit, modifier: Modifier = Modifier, sidePadding: androidx.compose.ui.unit.Dp = 16.dp) {
     var picking by remember { mutableStateOf(false) }
     val rs = LocalRegional.current
-    Row(modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(modifier.horizontalScroll(rememberScrollState()).padding(horizontal = sidePadding), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PeriodPreset.entries.forEach { p ->
             FilterChip(
                 selected = p == preset,
@@ -179,8 +185,8 @@ fun TransactionListItem(t: TransactionRow, onClick: () -> Unit) {
     val credit = t.direction == "CREDIT"
     val void = t.status in setOf("DECLINED", "CANCELLED", "REVERSED") || t.excluded
     val color = t.categoryColor?.let { Color(it) } ?: MaterialTheme.colorScheme.outline
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconBadge(CategoryIcons.of(t.categoryIcon), color, size = 42)
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconBadge(CategoryIcons.of(t.categoryIcon), color, size = 40)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(t.merchantDisplay ?: t.merchantRaw ?: if (t.type == "EXPENSE") "Unknown merchant" else typeLabel(t.type), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)

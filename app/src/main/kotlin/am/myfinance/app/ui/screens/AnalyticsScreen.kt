@@ -152,7 +152,7 @@ fun AnalyticsScreen(nav: NavHostController, vm: AnalyticsViewModel = hiltViewMod
     val compare by vm.compare.collectAsStateWithLifecycle()
     val cur = currency()
     val rs = LocalRegional.current
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     val snack = remember { SnackbarHostState() }
     CollectMessages(vm, snack)
     var menu by remember { mutableStateOf(false) }
@@ -187,8 +187,8 @@ fun AnalyticsScreen(nav: NavHostController, vm: AnalyticsViewModel = hiltViewMod
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StatTile(stringResource(R.string.net_cash_flow), t.netCashFlowMinor, cur, Modifier.weight(1f))
                         val sr = ReportMath.savingsRateBp(t.incomeMinor, t.expenseMinor)
-                        androidx.compose.material3.Card(Modifier.weight(1f), shape = MaterialTheme.shapes.medium, colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                            Column(Modifier.padding(14.dp)) {
+                        androidx.compose.material3.Card(Modifier.weight(1f), shape = MaterialTheme.shapes.medium, colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                            Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                                 Text("Savings rate", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(sr?.let { "${it / 100}.${(kotlin.math.abs(it) % 100).toString().padStart(2, '0')}%" } ?: "—", style = MaterialTheme.typography.titleMedium)
                                 Text(if (sr == null) "No income data" else "of income saved", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
