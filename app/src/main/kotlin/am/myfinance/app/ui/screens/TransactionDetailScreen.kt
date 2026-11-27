@@ -229,7 +229,7 @@ fun TransactionDetailScreen(nav: NavHostController, id: Long, vm: TransactionDet
             }
             item { Text(tr("Notification sources (%1\$s)", sources.size), style = MaterialTheme.typography.titleMedium) }
             if (sources.isEmpty()) item { Text(if (tx.origin.name == "MANUAL") tr("Entered manually.") else tr("No linked notifications."), style = MaterialTheme.typography.bodySmall) }
-            items(sources, key = { it.id }) { s ->
+            items(sources, key = { "src-${it.id}" }) { s ->
                 SectionCard {
                     Text("${s.sourcePackage} · ${rs.formatDateTime(s.postedAt)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     s.title?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
@@ -240,7 +240,7 @@ fun TransactionDetailScreen(nav: NavHostController, id: Long, vm: TransactionDet
                 }
             }
             item { Text(tr("History"), style = MaterialTheme.typography.titleMedium) }
-            items(history, key = { it.id }) { h ->
+            items(history, key = { "hist-${it.id}" }) { h ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     Text("${rs.formatDateTime(h.timestamp)} · ${h.changeType} · ${tr(h.actor.name.lowercase())}", style = MaterialTheme.typography.labelMedium)
                     if (h.field != null) Text("${h.field}: ${h.oldValue ?: "∅"} → ${h.newValue ?: "∅"}", style = MaterialTheme.typography.bodySmall)

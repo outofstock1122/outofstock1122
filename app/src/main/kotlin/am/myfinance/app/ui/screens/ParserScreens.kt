@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -234,7 +235,7 @@ private fun ShadeCheck(vm: ParserViewModel, nav: NavHostController) {
         }
         val list = items
         if (list != null && list.isEmpty()) item { Text(tr("The notification shade is empty."), style = MaterialTheme.typography.bodyMedium) }
-        items(list.orEmpty(), key = { "${it.packageName}-${it.postedAt}-${it.title}" }) { it ->
+        itemsIndexed(list.orEmpty(), key = { i, it -> "shade-$i-${it.packageName}-${it.postedAt}" }) { _, it ->
             SectionCard {
                 Text("${it.label} · ${rs.formatDateTime(it.postedAt)}", style = MaterialTheme.typography.titleSmall)
                 Text(it.packageName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

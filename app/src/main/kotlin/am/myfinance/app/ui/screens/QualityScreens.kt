@@ -92,7 +92,7 @@ fun DataQualityScreen(nav: NavHostController, vm: QualityViewModel = hiltViewMod
             }
             item { Text(tr("Potential internal transfers (%1\$s)", transfers.size), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium) }
             if (transfers.isEmpty()) item { Text(tr("None found. Transfers between your own registered cards are linked automatically."), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall) }
-            items(transfers, key = { "${it.outgoing.id}-${it.incoming.id}" }) { s ->
+            items(transfers, key = { "transfer-${it.outgoing.id}-${it.incoming.id}" }) { s ->
                 SectionCard(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                     Text(tr("%1\$s out on %2\$s (•%3\$s)", formatMinor(s.outgoing.amountMinor, CurrencyCode.of(s.outgoing.currency)), rs.formatDateTime(s.outgoing.occurredAt), s.outgoing.cardSuffix ?: "?"))
                     Text(tr("→ in on %1\$s (•%2\$s)", rs.formatDateTime(s.incoming.occurredAt), s.incoming.cardSuffix ?: "?"), style = MaterialTheme.typography.bodySmall)
@@ -103,7 +103,7 @@ fun DataQualityScreen(nav: NavHostController, vm: QualityViewModel = hiltViewMod
                 }
             }
             item { Text(tr("Inconsistencies (%1\$s)", issues.size), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium) }
-            items(issues, key = { "${it.first.id}-${it.second}" }) { (t, why) ->
+            items(issues, key = { "issue-${it.first.id}-${it.second}" }) { (t, why) ->
                 Text("#${t.id} ${t.merchantRaw ?: typeLabel(t.type.name)}: ${why}", Modifier.fillMaxWidth().clickable { nav.navigate("transaction/${t.id}") }.padding(horizontal = 16.dp, vertical = 8.dp), color = FinanceTheme.colors.warning)
             }
         }
