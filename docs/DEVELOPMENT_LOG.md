@@ -69,3 +69,6 @@ category are summed (e.g. several loans → one Loans budget), two-category line
 lines skipped. Preview dialog before applying; existing monthly budgets of the same category are updated, not duplicated;
 optional overall budget. java.util.regex `\b` is ASCII-only, so keyword rules use letter look-arounds.
 The user's own spreadsheet is personal data: it was checked locally only and is NOT in the repo (tests use invented numbers).
+
+## 2026-11-28 — v1.2.1 (versionCode 17)
+Budget import: English wording rules (left on the card / pays down → skipped; car insurance/repair → car maintenance). User wanted the family budget spreadsheet in English; translated copy provided to the user (not stored in the repo).

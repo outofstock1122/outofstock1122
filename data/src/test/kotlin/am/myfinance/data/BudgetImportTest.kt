@@ -93,6 +93,21 @@ class BudgetImportTest {
         assertThat(all.first { it.categoryId == null }.limitMinor).isEqualTo(34500000L)
     }
 
+    @Test fun `english lines map like russian ones`() {
+        val csv = "Category,Plan\nCar: service & insurance,10000\nBaby: clothes and doctors,5000\nCafes & entertainment,8000\nLeft on the card - pays down the credit line,9000\nCleaning supplies,3000\n"
+        val p = BudgetImportPlanner.plan(BudgetSheetReader.read(csv.toByteArray()), defaults())
+        fun keys(name: String) = p.rows.first { it.row.name.startsWith(name) }.let { r -> r.skipReason ?: r.targets.joinToString { (it as? ImportTarget.Existing)?.systemKey ?: "new" } }
+        assertThat(keys("Car")).isEqualTo("car_maintenance")
+        assertThat(keys("Baby")).isEqualTo("children")
+        assertThat(keys("Cafes")).isEqualTo("restaurants, entertainment")
+        assertThat(keys("Left")).isEqualTo("savings")
+        assertThat(keys("Cleaning")).isEqualTo("new")
+    }
+
+    private fun defaults() = am.myfinance.categorization.DefaultCategories.ALL.mapIndexed { i, c ->
+        am.myfinance.data.db.CategoryEntity(i + 1L, c.name, c.key, c.icon, c.color, c.essential, true, false, i, null)
+    }
+
     @Test fun `csv with semicolons and spaced numbers`() {
         val s = BudgetSheetReader.read("Category;Plan\nGroceries;\"120 000\"\nFuel;30,000\n".toByteArray())
         assertThat(s.rows.map { it.amount.toInt() }).containsExactly(120000, 30000).inOrder()

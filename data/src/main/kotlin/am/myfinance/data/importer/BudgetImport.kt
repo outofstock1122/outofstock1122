@@ -146,7 +146,7 @@ object BudgetImportPlanner {
         p.replace(Regex("""\\b(?=[\p{L}(])"""), Regex.escapeReplacement("(?<!\\p{L})")).replace("\\b", "(?!\\p{L})"),
         RegexOption.IGNORE_CASE,
     )
-    private val skip = r("накоплен|сбережен|копилк|остается на карте|остаётся на карте|гасит|savings|save for|խնայող")
+    private val skip = r("накоплен|сбережен|копилк|остается на карте|остаётся на карте|гасит|savings|save for|left on (the )?card|pays? (down|off)|խնայող")
     /** Checked first; a match wins alone (e.g. "Ребёнок: одежда" is children, not clothing). */
     private val exclusive = listOf(
         "children" to r("ребен|дет[иья ]|детск|child|kid|baby|подгуз|прикорм|երեխա"),
@@ -156,7 +156,7 @@ object BudgetImportPlanner {
         "groceries" to r("продукт|питани|\\bеда\\b|grocer|food|մթերք"),
         "utilities" to r("коммунал|\\bгаз|свет\\b|электричеств|\\bвода|интернет|связь|utilit|կոմունալ"),
         "fuel" to r("топлив|бензин|\\bгаз на|fuel|petrol|gasoline|վառելիք"),
-        "car_maintenance" to r("техобслуж|страховк|шиномонт|(машин|авто|car).*(\\bто\\b|ремонт|шин|сервис|страх|maint|service)"),
+        "car_maintenance" to r("техобслуж|страховк|шиномонт|car insurance|(машин|авто|car).*(\\bто\\b|ремонт|шин|сервис|страх|maint|service|insur|repair|tyre|tire)"),
         "home" to r("\\bдом\\b|\\bдом:|хозяйств|household|\\bhome\\b|տուն"),
         "healthcare" to r("здоров|медиц|врач|\\bлечен|health|doctor|առողջ"),
         "pharmacy" to r("аптек|лекарств|pharm|դեղատ"),
