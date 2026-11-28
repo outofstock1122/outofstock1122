@@ -60,3 +60,12 @@ User: "AI seems not to work". The 1.1.9 report had no AI info. Added: LoggingLlm
 
 ## 2026-11-28 — v1.1.11 (versionCode 15): cloud AI speed
 Report from 1.1.10: cloud works (key/consent/paid OK, model gemini-4-hydrogen), plan request 8.4 s, wording request timed out at 30 s → local fallback. Cause: model thinking time. Fixes: timeout 60 s; thinking headroom +2048 output tokens; 2.5-flash gets thinkingBudget=0; other models get thinkingLevel=low, and if the API rejects it (400 mentioning thinking) the request is retried once without it and the model is remembered. Thought parts filtered out; empty answers report finishReason; HTTP errors include Google error message. AI settings: "Check connection" (lists models for the key, tests one tiny request, model chips) and "Use cloud only". User will use cloud AI only.
+
+## 2026-11-28 — v1.2.0 (versionCode 16): budget import from Excel/CSV
+Budgets → Import (top-bar icon / empty-state button). BudgetSheetReader parses .xlsx without libraries (zip + DOM, shared
+strings, cached formula values, first sheet with a Category+Plan header, income row above the header) and CSV.
+BudgetImportPlanner: exact category name → RU/EN/HY keyword rules (children/loans exclusive) → new category; lines of one
+category are summed (e.g. several loans → one Loans budget), two-category lines split evenly, savings / "left on card"
+lines skipped. Preview dialog before applying; existing monthly budgets of the same category are updated, not duplicated;
+optional overall budget. java.util.regex `\b` is ASCII-only, so keyword rules use letter look-arounds.
+The user's own spreadsheet is personal data: it was checked locally only and is NOT in the repo (tests use invented numbers).

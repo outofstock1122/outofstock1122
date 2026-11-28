@@ -21,8 +21,8 @@ android {
         applicationId = "am.myfinance"
         minSdk = 29
         targetSdk = 35
-        versionCode = 15
-        versionName = "1.1.11"
+        versionCode = 16
+        versionName = "1.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

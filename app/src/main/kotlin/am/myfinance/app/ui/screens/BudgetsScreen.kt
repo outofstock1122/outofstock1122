@@ -51,6 +51,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -93,7 +94,25 @@ import javax.inject.Inject
 class BudgetsViewModel @Inject constructor(
     private val budgets: BudgetRepository, stats: StatsRepository, private val settings: SettingsRepository, ref: ReferenceRepository,
     private val recurring: RecurringRepository, db: am.myfinance.data.db.AppDatabase,
+    private val importer: am.myfinance.data.importer.BudgetImporter,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val ctx: android.content.Context,
 ) : BaseViewModel() {
+    val importPlan = kotlinx.coroutines.flow.MutableStateFlow<am.myfinance.data.importer.ImportPlan?>(null)
+    fun loadImport(uri: android.net.Uri) = act {
+        val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Can't open the file")
+        }
+        val plan = try { importer.plan(bytes) } catch (e: IllegalArgumentException) { throw am.myfinance.data.repo.ValidationException(tr("No budget table found: the sheet needs a “Category” column and a “Plan” column")) }
+        if (plan.budgets.isEmpty()) throw am.myfinance.data.repo.ValidationException(tr("The table has no amounts to import"))
+        importPlan.value = plan
+    }
+    fun applyImport(includeOverall: Boolean) = act {
+        val plan = importPlan.value ?: return@act
+        val r = importer.apply(plan, includeOverall, "")
+        importPlan.value = null
+        say(tr("Budget imported: %1\$s new, %2\$s updated, %3\$s new categories", r.created, r.updated, r.newCategories))
+    }
+
     val statuses = combine(stats.changes, db.budgets().observeAll()) { _, _ -> }.mapLatest { budgets.all(LocalDate.now(settings.current().regional.zoneId)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val categories = ref.categories.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -114,15 +133,23 @@ fun BudgetsScreen(nav: NavHostController, vm: BudgetsViewModel = hiltViewModel()
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     val snack = remember { SnackbarHostState() }
     CollectMessages(vm, snack)
+    val pickFile = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> uri?.let { vm.loadImport(it) } }
+    val plan by vm.importPlan.collectAsStateWithLifecycle()
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection), snackbarHost = { SnackbarHost(snack) },
-        topBar = { RootTopBar(stringResource(R.string.nav_budgets), scroll) { IconButton(onClick = { nav.navigate("recurring") }) { Icon(Icons.Filled.Repeat, tr("Recurring")) } } },
+        topBar = { RootTopBar(stringResource(R.string.nav_budgets), scroll) {
+            IconButton(onClick = { pickFile.launch(importMimeTypes) }) { Icon(Icons.Filled.UploadFile, tr("Import budget from Excel")) }
+            IconButton(onClick = { nav.navigate("recurring") }) { Icon(Icons.Filled.Repeat, tr("Recurring")) }
+        } },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = { editing = BudgetEntity(0, "", null, null, 0, cur.code, BudgetPeriod.MONTHLY, null, null, 80, true, null) }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text(tr("New budget")) })
         },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (list.isEmpty()) item { EmptyState(Icons.Filled.Savings, tr("No budgets yet"), tr("Create monthly limits for categories (e.g. Groceries 100,000 ֏) or expense groups. You'll be notified at 80% and when exceeded.")) }
+            if (list.isEmpty()) item {
+                EmptyState(Icons.Filled.Savings, tr("No budgets yet"), tr("Create monthly limits for categories (e.g. Groceries 100,000 ֏) or expense groups. You'll be notified at 80% and when exceeded."))
+                TextButton(onClick = { pickFile.launch(importMimeTypes) }) { Text(tr("Import budget from Excel")) }
+            }
             items(list, key = { it.budget.id }) { s ->
                 val cats by vm.categories.collectAsStateWithLifecycle()
                 val groups by vm.groups.collectAsStateWithLifecycle()
@@ -137,6 +164,55 @@ fun BudgetsScreen(nav: NavHostController, vm: BudgetsViewModel = hiltViewModel()
         }
     }
     editing?.let { b -> BudgetEditor(vm, b) { editing = null } }
+    plan?.let { p -> ImportPreview(p, cur, onConfirm = { vm.applyImport(it) }, onDismiss = { vm.importPlan.value = null }) }
+}
+
+private val importMimeTypes = arrayOf(
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "text/csv", "text/comma-separated-values", "text/plain", "application/octet-stream",
+)
+
+@Composable
+private fun ImportPreview(plan: am.myfinance.data.importer.ImportPlan, cur: CurrencyCode, onConfirm: (Boolean) -> Unit, onDismiss: () -> Unit) {
+    var overall by remember { mutableStateOf(true) }
+    fun money(v: java.math.BigDecimal) = formatMinor(Money.of(v, cur).minor, cur)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Import budget")) },
+        text = {
+            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                plan.income?.let { inc ->
+                    Text(tr("Income: %1\$s · planned spending: %2\$s · left: %3\$s", money(inc), money(plan.total), money(inc - plan.total)), style = MaterialTheme.typography.bodyMedium)
+                } ?: Text(tr("Planned spending: %1\$s", money(plan.total)), style = MaterialTheme.typography.bodyMedium)
+                plan.rows.forEach { r ->
+                    Column {
+                        Text("${r.row.name} · ${money(r.row.amount)}", style = MaterialTheme.typography.bodyMedium)
+                        val (text, color) = when {
+                            r.skipReason == "savings" -> tr("skipped: savings / debt payoff, not spending") to MaterialTheme.colorScheme.onSurfaceVariant
+                            r.skipReason != null -> tr("skipped: no amount") to MaterialTheme.colorScheme.onSurfaceVariant
+                            else -> {
+                                val names = r.targets.map { t ->
+                                    when (t) {
+                                        is am.myfinance.data.importer.ImportTarget.Existing -> categoryLabel(t.systemKey, t.name)
+                                        is am.myfinance.data.importer.ImportTarget.New -> tr("new category")
+                                    }
+                                }
+                                ("→ " + names.joinToString(" + ") + if (r.targets.size > 1) " " + tr("(split evenly)") else "") to
+                                    (if (r.targets.any { it is am.myfinance.data.importer.ImportTarget.New }) FinanceTheme.colors.warning else MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                        Text(text, style = MaterialTheme.typography.bodySmall, color = color)
+                    }
+                }
+                Row(Modifier.fillMaxWidth().clickable { overall = !overall }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(overall, { overall = it })
+                    Text(tr("Also an overall monthly budget of %1\$s", money(plan.total)), style = MaterialTheme.typography.bodySmall)
+                }
+                Text(tr("Lines for the same category are added up. Existing monthly budgets of these categories are updated, not duplicated. Amounts can be changed later."), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(overall) }) { Text(tr("Import")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
+    )
 }
 
 @Composable
