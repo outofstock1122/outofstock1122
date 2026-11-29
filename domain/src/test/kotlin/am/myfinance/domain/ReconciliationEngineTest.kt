@@ -108,6 +108,20 @@ class ReconciliationEngineTest {
         assertThat(engine.matchPayment(again, listOf(candidate(txFrom(1, w), w)))).isInstanceOf(PaymentDecision.ExactRepeat::class.java)
     }
 
+    @Test fun `same text re-posted under another key within a minute is an exact repeat`() {
+        val w = incoming(WALLET, "1000", "PHARMA", at(15, 26), card = "2876")
+        val b1 = incoming(BANK, "1000", "PHARMA", at(15, 26) + 43_000, card = "2876", key = "k1", text = "C2C | 1,000.00 AMD | PHARMA")
+        val b2 = incoming(BANK, "1000", "PHARMA", at(15, 26) + 43_000, card = "2876", key = "k2", text = "C2C | 1,000.00 AMD | PHARMA")
+        assertThat(engine.matchPayment(b2, listOf(candidate(txFrom(1, w), w, b1)))).isInstanceOf(PaymentDecision.ExactRepeat::class.java)
+    }
+
+    @Test fun `same app same format seconds apart with different text asks for review instead of a new purchase`() {
+        val w = incoming(WALLET, "1000", "PHARMA", at(15, 26), card = "2876")
+        val b1 = incoming(BANK, "1000", "PHARMA", at(15, 26) + 43_000, card = "2876", key = "k1", text = "a")
+        val b2 = incoming(BANK, "1000", "PHARMA", at(15, 26) + 44_000, card = "2876", key = "k2", text = "b")
+        assertThat(engine.matchPayment(b2, listOf(candidate(txFrom(1, w), w, b1)))).isInstanceOf(PaymentDecision.PossibleDuplicate::class.java)
+    }
+
     @Test fun `pending hold then confirmation from same bank updates status`() {
         val hold = incoming(BANK, "8000", "Shell", at(12, 0), card = "1234", kind = ParsedKind.PENDING_HOLD)
         val conf = incoming(BANK, "8000", "Shell", at(12, 2), card = "1234", kind = ParsedKind.PURCHASE)

@@ -22,6 +22,12 @@ data class ReconciliationConfig(
     val reversalLookbackMs: Long = 45 * DAY,
     /** Same app + same notification key + same text within this window = the same notification re-posted. */
     val repostWindowMs: Long = 3 * MINUTE,
+    /**
+     * Some apps post the same notification twice within seconds under different notification keys.
+     * Same app + same text within this window = a copy; same app + same format + same amount/merchant within it
+     * = possible duplicate for review (not counted), since a real second purchase that fast is very rare.
+     */
+    val twinWindowMs: Long = MINUTE,
 ) {
     companion object {
         const val MINUTE = 60_000L

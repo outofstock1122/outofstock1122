@@ -72,3 +72,10 @@ The user's own spreadsheet is personal data: it was checked locally only and is 
 
 ## 2026-11-28 — v1.2.1 (versionCode 17)
 Budget import: English wording rules (left on the card / pays down → skipped; car insurance/repair → car maintenance). User wanted the family budget spreadsheet in English; translated copy provided to the user (not stored in the repo).
+
+## 2026-11-29 — v1.2.2 (versionCode 18): same-app twin notifications
+Report: My Ameria posted two notifications for one card purchase in the same second; the first merged with Google
+Wallet, the second became a separate transaction (same-app rule "two identical purchases stay two", and the exact-repeat
+check required an equal notification key). ReconciliationConfig.twinWindowMs = 60 s: same app + same text within it →
+ExactRepeat regardless of key; same app + same format + matching amount/merchant/card within it → PossibleDuplicate
+(review, not counted) instead of a new purchase. Two identical purchases minutes apart still stay separate.

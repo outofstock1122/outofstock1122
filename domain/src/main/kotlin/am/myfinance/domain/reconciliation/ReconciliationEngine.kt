@@ -45,10 +45,13 @@ class ReconciliationEngine(private val config: ReconciliationConfig = Reconcilia
         // 0. Exact re-delivery of an already stored notification.
         for (c in candidates) {
             val repeat = c.sources.any {
+                val dt = abs(it.postedAt - incoming.postedAt)
                 it.sourcePackage == incoming.sourcePackage &&
                     it.contentHash == incoming.contentHash &&
-                    (it.notificationKey == null || it.notificationKey == incoming.notificationKeyOrNull()) &&
-                    abs(it.postedAt - incoming.postedAt) <= config.repostWindowMs
+                    (
+                        ((it.notificationKey == null || it.notificationKey == incoming.notificationKeyOrNull()) && dt <= config.repostWindowMs) ||
+                            dt <= config.twinWindowMs // identical text re-posted under another key
+                        )
             }
             if (repeat) return PaymentDecision.ExactRepeat(c.transaction.id, emptyList())
         }
@@ -115,6 +118,11 @@ class ReconciliationEngine(private val config: ReconciliationConfig = Reconcilia
                 companionFormat -> {
                     score += 5; reasons += "same app, different notification format (+5)"
                     if (samePackage.all { it.kind == incoming.parsed.kind }) { score += 10; reasons += "same operation kind (+10)" }
+                }
+                samePackage.any { abs(it.postedAt - incoming.postedAt) <= config.twinWindowMs } -> {
+                    // Same app, same format, seconds apart: almost always a re-post. Ask instead of double counting.
+                    reasons += "same app posted a matching notification within ${config.twinWindowMs / 1000} s — possible duplicate"
+                    return MatchScore(t.id, config.reviewThreshold, reasons)
                 }
                 else -> return dq("already has a notification from the same app — treated as a separate purchase")
             }
