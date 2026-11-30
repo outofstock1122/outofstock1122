@@ -839,6 +839,7 @@ object Translations {
         "Also an overall monthly budget of %1\$s" to "Նաև ընդհանուր ամսական բյուջե՝ %1\$s",
         "Lines for the same category are added up. Existing monthly budgets of these categories are updated, not duplicated. Amounts can be changed later." to "Նույն կատեգորիայի տողերը գումարվում են։ Այդ կատեգորիաների առկա ամսական բյուջեները թարմացվում են, ոչ թե կրկնվում։ Գումարները կարելի է փոխել հետո։",
         "Import" to "Ներմուծել",
+        "%1\$s days" to "%1\$s օր",
     )
     val ru: Map<String, String> = hashMapOf(
         "  AI wording · numbers verified against your data" to "Формулировка ИИ · цифры сверены с вашими данными",
@@ -1677,5 +1678,6 @@ object Translations {
         "Also an overall monthly budget of %1\$s" to "Также общий месячный бюджет %1\$s",
         "Lines for the same category are added up. Existing monthly budgets of these categories are updated, not duplicated. Amounts can be changed later." to "Строки одной категории складываются. Существующие месячные бюджеты этих категорий обновляются, а не дублируются. Суммы можно изменить потом.",
         "Import" to "Импортировать",
+        "%1\$s days" to "дней: %1\$s",
     )
 }

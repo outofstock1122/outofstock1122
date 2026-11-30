@@ -199,7 +199,7 @@ fun AnalyticsScreen(nav: NavHostController, vm: AnalyticsViewModel = hiltViewMod
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StatTile(tr("Avg. transaction"), ReportMath.averageMinor(t.grossExpenseMinor, t.transactionCount.toLong()), cur, Modifier.weight(1f))
-                        StatTile(tr("Avg. per week"), ReportMath.averageMinor(t.expenseMinor * 7, t.range.days), cur, Modifier.weight(1f))
+                        StatTile(tr("Avg. per week"), ReportMath.averageMinor(t.expenseMinor * 7, t.trackedDays), cur, Modifier.weight(1f))
                         StatTile(stringResource(R.string.avg_daily), t.averageDailyMinor, cur, Modifier.weight(1f))
                     }
                     if (t.unconvertedCount > 0) Text(tr("%1\$s foreign-currency transaction(s) without an exchange rate are not included. Add rates in Settings → Exchange rates.", t.unconvertedCount), style = MaterialTheme.typography.bodySmall, color = FinanceTheme.colors.warning)

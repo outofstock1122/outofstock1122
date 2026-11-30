@@ -79,3 +79,9 @@ Wallet, the second became a separate transaction (same-app rule "two identical p
 check required an equal notification key). ReconciliationConfig.twinWindowMs = 60 s: same app + same text within it →
 ExactRepeat regardless of key; same app + same format + matching amount/merchant/card within it → PossibleDuplicate
 (review, not counted) instead of a new purchase. Two identical purchases minutes apart still stay separate.
+
+## 2026-11-30 — v1.2.3 (versionCode 19): daily average over tracked days
+"Avg. per day" divided by every day of the month (incl. days before install and days still to come). PeriodTotals now has
+trackedDays = days from max(range start, tracking start) to min(range end, today); tracking start = earlier of the install
+day (stored once in settings `stats.trackingStartDay` from firstInstallTime) and the first stored transaction. Used by
+the dashboard tile (subtitle shows the day count), Analytics avg per day/week and the assistant's averagePerDay.

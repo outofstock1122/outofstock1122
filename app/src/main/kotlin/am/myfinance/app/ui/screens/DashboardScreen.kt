@@ -232,7 +232,7 @@ fun DashboardScreen(nav: NavHostController, vm: DashboardViewModel = hiltViewMod
                         StatTile(stringResource(R.string.net_cash_flow), dd?.month?.netCashFlowMinor ?: 0, cur, Modifier.weight(1f), sub = stringResource(R.string.this_month), icon = Icons.Filled.AccountBalance)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        StatTile(stringResource(R.string.avg_daily), dd?.month?.averageDailyMinor ?: 0, cur, Modifier.weight(1f), sub = "${dd?.month?.transactionCount ?: 0} ${stringResource(R.string.transactions_count).lowercase()}", icon = Icons.Filled.Today)
+                        StatTile(stringResource(R.string.avg_daily), dd?.month?.averageDailyMinor ?: 0, cur, Modifier.weight(1f), sub = "${dd?.month?.transactionCount ?: 0} ${stringResource(R.string.transactions_count).lowercase()} · " + tr("%1\$s days", dd?.month?.trackedDays ?: 0), icon = Icons.Filled.Today)
                         StatTile(stringResource(R.string.annual_expenses), dd?.year?.expenseMinor ?: 0, cur, Modifier.weight(1f), sub = stringResource(R.string.this_year), onClick = { nav.navigate("analytics") }, icon = Icons.Filled.DateRange)
                     }
                 }

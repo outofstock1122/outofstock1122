@@ -157,6 +157,9 @@ interface TransactionDao {
     // ---- data quality
     @Query("SELECT COUNT(*) FROM transactions WHERE categoryId IS NULL AND accountingKind IN ('EXPENSE') AND excluded = 0")
     fun observeUncategorizedCount(): Flow<Int>
+
+    @Query("SELECT MIN(occurredAt) FROM transactions")
+    suspend fun firstOccurredAt(): Long?
     @Query("SELECT COUNT(*) FROM transactions WHERE dedupStatus = 'POSSIBLE_DUPLICATE'") fun observePossibleDuplicateCount(): Flow<Int>
     @Query("SELECT COUNT(*) FROM transactions WHERE type = 'REFUND' AND refundOfId IS NULL AND excluded = 0") fun observeUnmatchedRefundCount(): Flow<Int>
     @Query("SELECT COUNT(*) FROM transactions WHERE type = 'REVERSAL' AND reversalOfId IS NULL AND excluded = 0") fun observeUnresolvedReversalCount(): Flow<Int>

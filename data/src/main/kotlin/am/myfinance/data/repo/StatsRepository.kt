@@ -30,9 +30,15 @@ data class PeriodTotals(
     val transactionCount: Int,
     /** Transactions in foreign currencies without a configured rate — excluded from the sums above. */
     val unconvertedCount: Int,
+    /**
+     * Days of the range that were actually tracked: from the later of range start and the tracking start
+     * (app install or first transaction) up to today. Averages use this, so days before the app existed
+     * and days still to come don't dilute them.
+     */
+    val trackedDays: Long = range.days,
 ) {
     val netCashFlowMinor: Long get() = incomeMinor - expenseMinor
-    val averageDailyMinor: Long get() = if (range.days <= 0) 0 else Math.floorDiv(expenseMinor, range.days)
+    val averageDailyMinor: Long get() = if (trackedDays <= 0) 0 else Math.floorDiv(expenseMinor, trackedDays)
     fun money(minor: Long) = Money(minor, currency)
 }
 
@@ -61,7 +67,20 @@ class StatsRepository @Inject constructor(private val db: AppDatabase, private v
     suspend fun totals(range: DateRange): PeriodTotals {
         val rs = regional()
         val from = range.startMillis(rs); val to = range.endMillisExclusive(rs)
-        return totalsFrom(range, rs, tx.sumsByKind(from, to), tx.observeUnconvertedCountOnce(from, to))
+        return totalsFrom(range, rs, tx.sumsByKind(from, to), tx.observeUnconvertedCountOnce(from, to)).copy(trackedDays = trackedDays(range, rs))
+    }
+
+    /** First tracked day: the earlier of the app's install day and the first stored transaction. */
+    suspend fun trackingStart(rs: RegionalSettings): LocalDate? {
+        val installed = settings.get(SettingsRepository.K.TRACKING_START)?.toLongOrNull()?.let { LocalDate.ofEpochDay(it) }
+        val firstTx = tx.firstOccurredAt()?.let { Instant.ofEpochMilli(it).atZone(rs.zoneId).toLocalDate() }
+        return listOfNotNull(installed, firstTx).minOrNull()
+    }
+
+    suspend fun trackedDays(range: DateRange, rs: RegionalSettings): Long {
+        val start = maxOf(range.start, trackingStart(rs) ?: range.start)
+        val end = minOf(range.endInclusive, today(rs))
+        return if (end.isBefore(start)) 0 else java.time.temporal.ChronoUnit.DAYS.between(start, end) + 1
     }
 
     private suspend fun am.myfinance.data.db.TransactionDao.observeUnconvertedCountOnce(from: Long, to: Long): Int =

@@ -131,6 +131,7 @@ class SettingsRepository @Inject constructor(private val db: AppDatabase) {
         const val BACKUP_LAST = "backup.lastAt"; const val BACKUP_URI = "backup.treeUri"
         const val ONBOARDING = "app.onboardingDone"; const val THEME = "ui.theme"; const val DYNAMIC_COLOR = "ui.dynamicColor"
         const val NOTIFY_REVIEW = "notify.review"; const val NOTIFY_BUDGET = "notify.budget"; const val DIAG_RETENTION = "diag.retentionDays"
+        const val TRACKING_START = "stats.trackingStartDay"
         const val SEEDED = "db.seeded"; const val LISTENER_LAST_CONNECTED = "listener.lastConnected"; const val LISTENER_LAST_EVENT = "listener.lastEvent"
         const val IGNORED_COUNT = "diag.ignoredCount"; const val SENSITIVE_COUNT = "diag.sensitiveCount"
         const val AI_ENABLED = "ai.enabled"; const val AI_CLOUD = "ai.cloud"; const val AI_ON_DEVICE = "ai.onDevice"; const val AI_CONSENT = "ai.consent"
