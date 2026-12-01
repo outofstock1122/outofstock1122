@@ -840,6 +840,9 @@ object Translations {
         "Lines for the same category are added up. Existing monthly budgets of these categories are updated, not duplicated. Amounts can be changed later." to "Նույն կատեգորիայի տողերը գումարվում են։ Այդ կատեգորիաների առկա ամսական բյուջեները թարմացվում են, ոչ թե կրկնվում։ Գումարները կարելի է փոխել հետո։",
         "Import" to "Ներմուծել",
         "%1\$s days" to "%1\$s օր",
+        "Bank messages ignored" to "Բանկային հաղորդագրությունները անտեսվում են",
+        "%1\$s: messages from “%2\$s” are ignored — tap to read payments from this sender" to "%1\$s. «%2\$s»-ի հաղորդագրությունները անտեսվում են — սեղմեք՝ այս ուղարկողից վճարումները կարդալու համար",
+        "Messages from %1\$s are now read. Payments recorded from the notification shade: %2\$s" to "%1\$s-ի հաղորդագրություններն այժմ կարդացվում են։ Ծանուցումների վահանակից գրանցված վճարումներ՝ %2\$s",
     )
     val ru: Map<String, String> = hashMapOf(
         "  AI wording · numbers verified against your data" to "Формулировка ИИ · цифры сверены с вашими данными",
@@ -1679,5 +1682,8 @@ object Translations {
         "Lines for the same category are added up. Existing monthly budgets of these categories are updated, not duplicated. Amounts can be changed later." to "Строки одной категории складываются. Существующие месячные бюджеты этих категорий обновляются, а не дублируются. Суммы можно изменить потом.",
         "Import" to "Импортировать",
         "%1\$s days" to "дней: %1\$s",
+        "Bank messages ignored" to "Сообщения банков игнорируются",
+        "%1\$s: messages from “%2\$s” are ignored — tap to read payments from this sender" to "%1\$s: сообщения от «%2\$s» игнорируются — нажмите, чтобы читать платежи от этого отправителя",
+        "Messages from %1\$s are now read. Payments recorded from the notification shade: %2\$s" to "Сообщения от %1\$s теперь читаются. Записано платежей из шторки: %2\$s",
     )
 }

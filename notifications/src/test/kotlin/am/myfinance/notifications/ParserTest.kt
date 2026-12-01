@@ -30,6 +30,15 @@ class ParserTest {
         return (out as ParseOutcome.Parsed).transaction
     }
 
+    @Test fun `evocabank sms payment with code prefix`() {
+        val t = parsed("com.google.android.apps.messaging", "EVOCABANK", "Code: 12345 - payment at SAMPLE SHOP.\nCard ************1234.\nAmount: 7,500.00 AMD.")
+        assertThat(t.kind).isEqualTo(ParsedKind.PURCHASE)
+        assertThat(t.amount).isEqualTo(BigDecimal("7500.00"))
+        assertThat(t.currency).isEqualTo("AMD")
+        assertThat(t.merchant).isEqualTo("SAMPLE SHOP")
+        assertThat(t.cardSuffix).isEqualTo("1234")
+    }
+
     @Test fun `google wallet english`() {
         val t = parsed("com.google.android.apps.walletnfcrel", "SAS Supermarket", "֏5,500.00 with Visa •••• 1234")
         assertThat(t.kind).isEqualTo(ParsedKind.PURCHASE)

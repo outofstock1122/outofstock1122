@@ -111,6 +111,20 @@ class PaymentNotificationListener : NotificationListenerService() {
         settings.put(KEY_UNMONITORED_BANKS, (current + "$pkg|$label").takeLast(10).joinToString("\n"))
     }
 
+    /**
+     * An SMS / e-mail app delivered a message from a sender that isn't allowed. Only the sender name is checked
+     * (the message itself is not read); if it looks like a bank, the dashboard offers to allow it.
+     */
+    private suspend fun noteBlockedSender(pkg: String, sender: String?) {
+        val name = sender?.trim()?.takeIf { it.isNotEmpty() && it.length <= 40 } ?: return
+        if (bankHints.none { name.contains(it, true) }) return
+        val label = runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
+        val current = settings.get(KEY_BLOCKED_SENDERS).orEmpty().split('\n').filter { it.isNotBlank() }
+        if (current.any { it.startsWith("$pkg|") && it.substringAfterLast('|').equals(name, true) }) return
+        settings.put(KEY_BLOCKED_SENDERS, (current + "$pkg|$label|$name").takeLast(10).joinToString("\n"))
+        CrashLog.log("blocked bank-like sender in $pkg")
+    }
+
     private fun toInput(sbn: StatusBarNotification): NotificationInput? {
         val extras = sbn.notification?.extras ?: return null
         return NotificationInput(
@@ -157,6 +171,7 @@ class PaymentNotificationListener : NotificationListenerService() {
         mutex.withLock {
             settings.put(SettingsRepository.K.LISTENER_LAST_EVENT, System.currentTimeMillis())
             val r = ingestion.process(input, sbn.key)
+            if (r == am.myfinance.data.ingest.IngestionResult.SenderNotAllowed) noteBlockedSender(sbn.packageName, input.title)
             // Result type only — never the notification text.
             CrashLog.log("notification ${sbn.packageName} → " + when (r) {
                 is am.myfinance.data.ingest.IngestionResult.Recorded -> "recorded #${r.transactionId}"
@@ -183,6 +198,7 @@ class PaymentNotificationListener : NotificationListenerService() {
         @Volatile var instance: PaymentNotificationListener? = null
         const val KEY_UNMONITORED_BANKS = "listener.unmonitoredBanks"
         const val KEY_LAST_ERROR = "listener.lastError"
+        const val KEY_BLOCKED_SENDERS = "listener.blockedBankSenders"
 
         /**
          * Forces the system to bind the listener again. After an APK update Samsung/Android sometimes keeps access

@@ -68,6 +68,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.ReportProblem
+import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -116,11 +117,31 @@ class BadgeViewModel @Inject constructor(quality: DataQualityRepository) : BaseV
 class DashboardViewModel @Inject constructor(
     private val stats: StatsRepository, budgets: BudgetRepository, quality: DataQualityRepository, query: TransactionQueryRepository,
     private val settings: am.myfinance.data.repo.SettingsRepository, private val ref: am.myfinance.data.repo.ReferenceRepository,
+    private val db: am.myfinance.data.db.AppDatabase,
 ) : BaseViewModel() {
     /** Banking apps that post notifications but aren't monitored (package|label). */
     val unmonitoredBanks: StateFlow<List<Pair<String, String>>> = settings.preferences.mapLatest {
         settings.get(PaymentNotificationListener.KEY_UNMONITORED_BANKS).orEmpty().split('\n').filter { it.contains('|') }.map { it.substringBefore('|') to it.substringAfter('|') }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** (package, app label, sender) of bank-like senders whose messages are currently ignored. */
+    val blockedSenders: StateFlow<List<Triple<String, String, String>>> = settings.preferences.mapLatest {
+        settings.get(PaymentNotificationListener.KEY_BLOCKED_SENDERS).orEmpty().split('\n').mapNotNull { l ->
+            l.split('|').takeIf { it.size >= 3 }?.let { Triple(it[0], it[1], it.drop(2).joinToString("|")) }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun allowSender(pkg: String, label: String, sender: String) = act {
+        val src = db.sources().get(pkg)
+        val senders = (src?.allowedSenders.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() } + sender).distinctBy { it.lowercase() }.joinToString(", ")
+        ref.saveSource(src?.copy(enabled = true, allowedSenders = senders)
+            ?: am.myfinance.data.db.NotificationSourceEntity(pkg, label, true, true, senders, System.currentTimeMillis(), null))
+        settings.put(PaymentNotificationListener.KEY_BLOCKED_SENDERS, blockedSenders.value.filterNot { it.first == pkg && it.third == sender }.joinToString("\n") { "${it.first}|${it.second}|${it.third}" })
+        // Messages still in the notification shade are processed right away.
+        kotlinx.coroutines.delay(300)
+        val found = PaymentNotificationListener.instance?.inspectShade()?.count { it.result is am.myfinance.data.ingest.IngestionResult.Recorded } ?: 0
+        say(tr("Messages from %1\$s are now read. Payments recorded from the notification shade: %2\$s", sender, found))
+    }
 
     fun enableBank(pkg: String, label: String) = act(tr("%1\$s is now monitored", label)) {
         ref.saveSource(am.myfinance.data.db.NotificationSourceEntity(pkg, label, true, am.myfinance.notifications.MessagingSources.isMessagingApp(pkg), "", System.currentTimeMillis(), null))
@@ -165,6 +186,7 @@ fun DashboardScreen(nav: NavHostController, vm: DashboardViewModel = hiltViewMod
     val custom by vm.custom.collectAsStateWithLifecycle()
     val listener by vm.listenerEnabled.collectAsStateWithLifecycle()
     val banks by vm.unmonitoredBanks.collectAsStateWithLifecycle()
+    val blocked by vm.blockedSenders.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.checkListener(ctx) }
     val broken by vm.listenerBroken.collectAsStateWithLifecycle()
     val crashed by vm.crashed.collectAsStateWithLifecycle()
@@ -210,6 +232,12 @@ fun DashboardScreen(nav: NavHostController, vm: DashboardViewModel = hiltViewMod
                 }
                 if (broken) ListGroup(Modifier.padding(bottom = 12.dp)) {
                     AlertRow(Icons.Filled.NotificationsOff, tr("Payment detection is not working (Android disconnected it after the update) — tap to fix"), FinanceTheme.colors.danger) { vm.fixListener(ctx) }
+                }
+                if (blocked.isNotEmpty()) ListGroup(Modifier.padding(bottom = 12.dp), title = tr("Bank messages ignored")) {
+                    blocked.forEachIndexed { i, (pkg, label, sender) ->
+                        if (i > 0) RowDivider(56)
+                        AlertRow(Icons.Filled.Sms, tr("%1\$s: messages from “%2\$s” are ignored — tap to read payments from this sender", label, sender), FinanceTheme.colors.danger) { vm.allowSender(pkg, label, sender) }
+                    }
                 }
                 if (banks.isNotEmpty()) ListGroup(Modifier.padding(bottom = 12.dp), title = tr("Banking apps found")) {
                     banks.forEachIndexed { i, (pkg, label) ->

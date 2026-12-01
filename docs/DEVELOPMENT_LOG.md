@@ -85,3 +85,10 @@ ExactRepeat regardless of key; same app + same format + matching amount/merchant
 trackedDays = days from max(range start, tracking start) to min(range end, today); tracking start = earlier of the install
 day (stored once in settings `stats.trackingStartDay` from firstInstallTime) and the first stored transaction. Used by
 the dashboard tile (subtitle shows the day count), Analytics avg per day/week and the assistant's averagePerDay.
+
+## 2026-12-01 — v1.2.4 (versionCode 20): bank SMS from a non-allowed sender
+Evocabank SMS ("Code: N - payment at MERCHANT. Card ****1234. Amount: 13,300.00 AMD.") parses fine with generic_bank
+(regression test added); it was dropped because SMS/e-mail apps only read allowed senders. Now, when a messaging app
+delivers a message from a non-allowed sender whose NAME looks like a bank (same hint list as unmonitored apps; content
+is not read), the dashboard shows "messages from X are ignored — tap to read": it adds the sender to the app's allowed
+list and re-checks the notification shade so a payment still there is recorded.
