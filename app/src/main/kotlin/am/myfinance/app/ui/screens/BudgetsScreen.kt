@@ -92,7 +92,7 @@ import javax.inject.Inject
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class BudgetsViewModel @Inject constructor(
-    private val budgets: BudgetRepository, stats: StatsRepository, private val settings: SettingsRepository, ref: ReferenceRepository,
+    private val budgets: BudgetRepository, private val stats: StatsRepository, private val settings: SettingsRepository, ref: ReferenceRepository,
     private val recurring: RecurringRepository, db: am.myfinance.data.db.AppDatabase,
     private val importer: am.myfinance.data.importer.BudgetImporter,
     @dagger.hilt.android.qualifiers.ApplicationContext private val ctx: android.content.Context,
@@ -119,7 +119,34 @@ class BudgetsViewModel @Inject constructor(
     val groups = ref.groups.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val recurringList = recurring.visible.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    fun save(b: BudgetEntity) = act(tr("Budget saved")) { budgets.save(b) }
+    fun save(b: BudgetEntity, reserve: Boolean = false) = act(tr("Budget saved")) {
+        val id = budgets.save(b)
+        budgets.setReserve(id, reserve && b.period == BudgetPeriod.MONTHLY, LocalDate.now(settings.current().regional.zoneId))
+    }
+
+    /** This month's plan: income, planned spending (budgets), spending outside any budget, and what should remain. */
+    data class MonthPlan(
+        val incomeMinor: Long, val plannedMinor: Long, val spentMinor: Long,
+        val unbudgeted: List<am.myfinance.data.repo.Slice>,
+    ) {
+        val unbudgetedMinor get() = unbudgeted.sumOf { it.amountMinor }
+        val expectedLeftMinor get() = incomeMinor - plannedMinor - unbudgetedMinor
+    }
+    val monthPlan = combine(stats.changes, db.budgets().observeAll()) { _, all -> all }.mapLatest { all ->
+        val rs = settings.current().regional
+        val today = LocalDate.now(rs.zoneId)
+        val month = am.myfinance.core.time.PeriodPreset.CURRENT_MONTH.resolve(today)
+        val monthly = all.filter { it.active && it.period == BudgetPeriod.MONTHLY }
+        val budgeted = monthly.mapNotNull { it.categoryId }.toSet()
+        val hasGroupBudgets = monthly.any { it.expenseGroupId != null }
+        val overall = monthly.firstOrNull { it.categoryId == null && it.expenseGroupId == null }
+        // Category budgets are the plan; the overall budget is only used when there are none (it is a cap, not extra spending).
+        val categorySum = monthly.filter { it.categoryId != null }.sumOf { it.limitMinor }
+        val planned = if (categorySum > 0) categorySum else overall?.limitMinor ?: 0
+        val totals = stats.totals(month)
+        val unbudgeted = if (budgeted.isEmpty() || hasGroupBudgets) emptyList() else stats.byCategory(month).filter { it.amountMinor > 0 && it.id !in budgeted }
+        MonthPlan(totals.incomeMinor, planned, totals.expenseMinor, unbudgeted)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     fun delete(id: Long) = act(tr("Budget deleted")) { budgets.delete(id) }
     fun detect() = act { say(tr("Found %1\$s recurring payment pattern(s)", recurring.detect())) }
     fun setRecurring(id: Long, s: RecurringStatus) = act { recurring.setStatus(id, s) }
@@ -129,6 +156,7 @@ class BudgetsViewModel @Inject constructor(
 fun BudgetsScreen(nav: NavHostController, vm: BudgetsViewModel = hiltViewModel()) {
     val list by vm.statuses.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<BudgetEntity?>(null) }
+    val reserveOf = remember { mutableStateOf(false) }
     val cur = currency()
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     val snack = remember { SnackbarHostState() }
@@ -142,10 +170,12 @@ fun BudgetsScreen(nav: NavHostController, vm: BudgetsViewModel = hiltViewModel()
             IconButton(onClick = { nav.navigate("recurring") }) { Icon(Icons.Filled.Repeat, tr("Recurring")) }
         } },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { editing = BudgetEntity(0, "", null, null, 0, cur.code, BudgetPeriod.MONTHLY, null, null, 80, true, null) }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text(tr("New budget")) })
+            ExtendedFloatingActionButton(onClick = { reserveOf.value = false; editing = BudgetEntity(0, "", null, null, 0, cur.code, BudgetPeriod.MONTHLY, null, null, 80, true, null) }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text(tr("New budget")) })
         },
     ) { padding ->
+        val mp by vm.monthPlan.collectAsStateWithLifecycle()
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            mp?.takeIf { it.incomeMinor > 0 && it.plannedMinor > 0 }?.let { p -> item(key = "plan") { MonthPlanCard(p, cur) } }
             if (list.isEmpty()) item {
                 EmptyState(Icons.Filled.Savings, tr("No budgets yet"), tr("Create monthly limits for categories (e.g. Groceries 100,000 ֏) or expense groups. You'll be notified at 80% and when exceeded."))
                 TextButton(onClick = { pickFile.launch(importMimeTypes) }) { Text(tr("Import budget from Excel")) }
@@ -158,12 +188,34 @@ fun BudgetsScreen(nav: NavHostController, vm: BudgetsViewModel = hiltViewModel()
                     s.budget.expenseGroupId != null -> groups.firstOrNull { it.id == s.budget.expenseGroupId }?.let { groupLabel(it) } ?: ""
                     else -> tr("All expenses")
                 }
-                BudgetCard(s, label) { editing = s.budget }
+                BudgetCard(s, label) { reserveOf.value = s.reserveSince != null; editing = s.budget }
+            }
+            mp?.unbudgeted?.takeIf { it.isNotEmpty() }?.let { list ->
+                item(key = "unbudgeted") {
+                    val cats by vm.categories.collectAsStateWithLifecycle()
+                    SectionCard {
+                        Text(tr("Spending without a budget this month"), style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Not covered by any budget, so your plan doesn't include it. Tap to create a budget."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        list.forEach { sl ->
+                            val c = cats.firstOrNull { it.id == sl.id }
+                            Row(Modifier.fillMaxWidth().clickable {
+                                val step = Money.of(java.math.BigDecimal(5000), cur).minor
+                                val limit = ((sl.amountMinor + step - 1) / step) * step
+                                reserveOf.value = false
+                                editing = BudgetEntity(0, "", sl.id, null, limit, cur.code, BudgetPeriod.MONTHLY, null, null, 80, true, null)
+                            }.padding(vertical = 8.dp)) {
+                                Text(c?.let { categoryLabel(it) } ?: sl.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                                MoneyText(sl.amountMinor, cur, style = MaterialTheme.typography.bodyMedium)
+                                Text("  +", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    }
+                }
             }
             item { Spacer(Modifier.height(80.dp)) }
         }
     }
-    editing?.let { b -> BudgetEditor(vm, b) { editing = null } }
+    editing?.let { b -> BudgetEditor(vm, b, reserveOf.value) { editing = null } }
     plan?.let { p -> ImportPreview(p, cur, onConfirm = { vm.applyImport(it) }, onDismiss = { vm.importPlan.value = null }) }
 }
 
@@ -224,6 +276,7 @@ private fun BudgetCard(s: BudgetStatus, label: String, onClick: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(s.budget.name.ifBlank { label }, style = MaterialTheme.typography.titleMedium)
                 Text("$label · ${tr(s.budget.period.name.lowercase())} · ${rs.dateFormatter.format(s.range.start)}–${rs.dateFormatter.format(s.range.endInclusive)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (s.reserveSince != null) Text(tr("Reserve · carried over: %1\$s", formatMinor(s.carryMinor, cur)), style = MaterialTheme.typography.bodySmall, color = if (s.carryMinor < 0) FinanceTheme.colors.danger else FinanceTheme.colors.income)
             }
             Text("${s.progress.percentUsed}%", style = MaterialTheme.typography.titleMedium, color = when (s.progress.state) { BudgetState.EXCEEDED -> FinanceTheme.colors.danger; BudgetState.WARNING -> FinanceTheme.colors.warning; else -> MaterialTheme.colorScheme.primary })
         }
@@ -239,7 +292,8 @@ private fun BudgetCard(s: BudgetStatus, label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun BudgetEditor(vm: BudgetsViewModel, b: BudgetEntity, onDismiss: () -> Unit) {
+private fun BudgetEditor(vm: BudgetsViewModel, b: BudgetEntity, reserveInitially: Boolean, onDismiss: () -> Unit) {
+    var reserve by remember { mutableStateOf(reserveInitially) }
     val cats by vm.categories.collectAsStateWithLifecycle()
     val groups by vm.groups.collectAsStateWithLifecycle()
     var name by remember { mutableStateOf(b.name) }
@@ -267,6 +321,13 @@ private fun BudgetEditor(vm: BudgetsViewModel, b: BudgetEntity, onDismiss: () ->
                     groups.forEach { g -> FilterChip(group == g.id, { group = g.id; cat = null }, { Text(tr("Group: ") + groupLabel(g)) }) }
                 }
                 OutlinedTextField(warn, { warn = it.filter(Char::isDigit).take(3) }, label = { Text(tr("Warn at %")) }, singleLine = true)
+                if (period == BudgetPeriod.MONTHLY) Row(Modifier.fillMaxWidth().clickable { reserve = !reserve }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(tr("Reserve (carry over)"), style = MaterialTheme.typography.bodyLarge)
+                        Text(tr("What is not spent stays for next month; overspending is taken from it. For car service, home repairs, gifts."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    androidx.compose.material3.Switch(reserve, { reserve = it })
+                }
                 if (b.id != 0L) TextButton(onClick = { confirmDelete = true }) { Text(tr("Delete budget"), color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -275,7 +336,7 @@ private fun BudgetEditor(vm: BudgetsViewModel, b: BudgetEntity, onDismiss: () ->
                 val a = AmountParser.parse(amount)
                 if (a == null || a.signum() <= 0) { vm.say(tr("Enter a positive limit")); return@TextButton }
                 val today = LocalDate.now()
-                vm.save(b.copy(name = name, limitMinor = Money.of(a, CurrencyCode.of(b.currency)).minor, categoryId = cat, expenseGroupId = group, period = period,
+                vm.save(reserve = reserve, b = b.copy(name = name, limitMinor = Money.of(a, CurrencyCode.of(b.currency)).minor, categoryId = cat, expenseGroupId = group, period = period,
                     warnPercent = warn.toIntOrNull()?.coerceIn(1, 100) ?: 80,
                     customStartEpochDay = if (period == BudgetPeriod.CUSTOM) (b.customStartEpochDay ?: today.withDayOfMonth(1).toEpochDay()) else null,
                     customEndEpochDay = if (period == BudgetPeriod.CUSTOM) (b.customEndEpochDay ?: today.withDayOfMonth(1).plusDays(29).toEpochDay()) else null))
@@ -318,5 +379,33 @@ fun RecurringScreen(nav: NavHostController, vm: BudgetsViewModel = hiltViewModel
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PlanLine(label: String, minor: Long, cur: CurrencyCode, color: androidx.compose.ui.graphics.Color? = null) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        MoneyText(minor, cur, style = MaterialTheme.typography.bodyMedium, color = color)
+    }
+}
+
+@Composable
+private fun MonthPlanCard(p: BudgetsViewModel.MonthPlan, cur: CurrencyCode) {
+    SectionCard {
+        Text(tr("This month's plan"), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(8.dp))
+        PlanLine(tr("Income"), p.incomeMinor, cur)
+        PlanLine(tr("Planned spending (budgets)"), -p.plannedMinor, cur)
+        if (p.unbudgetedMinor > 0) PlanLine(tr("Spent outside budgets"), -p.unbudgetedMinor, cur, FinanceTheme.colors.warning)
+        PlanLine(tr("Should remain at month end"), p.expectedLeftMinor, cur, if (p.expectedLeftMinor < 0) FinanceTheme.colors.danger else FinanceTheme.colors.income)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            if (p.expectedLeftMinor > 0) tr("Keep it on the card and use it to pay down the credit line or save — this is the money that makes progress every month.")
+            else tr("The plan doesn't fit the income: reduce budgets or spending outside budgets."),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(6.dp))
+        PlanLine(tr("Spent so far"), p.spentMinor, cur)
     }
 }

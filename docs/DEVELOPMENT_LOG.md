@@ -102,3 +102,11 @@ share sheet (Claude / ChatGPT / Gemini apps) or copied to the clipboard.
 
 ## 2026-12-04 — v1.3.1 (versionCode 22)
 AI export: a calendar month/year is compared with the previous calendar month/year (was "same number of days before", giving 31.10–30.11); warns when the previous period was only partly tracked; tracked-days line only when fewer than the period.
+
+## 2026-12-04 — v1.4.0 (versionCode 23): planning features from the first AI analysis
+- Reserve budgets (sinking funds): monthly budget switch "Reserve (carry over)"; stored in settings `budget.reserve.<id>`
+  = first month (YearMonth). BudgetRepository.status adds the leftover (limit − spent) of each month since then to the
+  current limit (overspending reduces it). Card shows "Reserve · carried over". Import marks "(резерв/reserve)" lines.
+- Budgets screen: "This month's plan" card — income, planned (sum of category budgets; overall only if none), spending
+  outside budgets, what should remain (→ credit line / savings), spent so far.
+- "Spending without a budget this month" list with one-tap budget creation (limit rounded up to 5,000).

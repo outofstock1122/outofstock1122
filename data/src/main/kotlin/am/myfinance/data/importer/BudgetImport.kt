@@ -221,12 +221,14 @@ class BudgetImporter @Inject constructor(private val db: AppDatabase, private va
         var created = 0; var updated = 0; var newCats = 0
         val createdCats = mutableMapOf<String, Long>()
         val palette = listOf(0xFF26A69A, 0xFF7E57C2, 0xFFEC407A, 0xFF5C6BC0, 0xFF8D6E63, 0xFF66BB6A)
-        suspend fun upsert(categoryId: Long?, name: String, amount: BigDecimal) {
+        suspend fun upsert(categoryId: Long?, name: String, amount: BigDecimal): Long {
             val minor = Money.of(amount, currency).minor
             val old = existing.firstOrNull { it.categoryId == categoryId }
-            if (old != null) { db.budgets().update(old.copy(name = name, limitMinor = minor, currency = currency.code)); updated++ }
-            else { db.budgets().insert(BudgetEntity(0, name, categoryId, null, minor, currency.code, BudgetPeriod.MONTHLY, null, null, 80, true, null)); created++ }
+            return if (old != null) { db.budgets().update(old.copy(name = name, limitMinor = minor, currency = currency.code)); updated++; old.id }
+            else { created++; db.budgets().insert(BudgetEntity(0, name, categoryId, null, minor, currency.code, BudgetPeriod.MONTHLY, null, null, 80, true, null)) }
         }
+        val reserveWord = Regex("резерв|reserve|պահուստ", RegexOption.IGNORE_CASE)
+        val thisMonth = java.time.YearMonth.now(settings.current().regional.zoneId).toString()
         for (b in plan.budgets) {
             val catId = when (val t = b.target) {
                 is ImportTarget.Existing -> t.categoryId
@@ -236,7 +238,9 @@ class BudgetImporter @Inject constructor(private val db: AppDatabase, private va
                         .also { createdCats[t.name.lowercase()] = it }
                 }
             }
-            upsert(catId, b.name, b.amount)
+            val id = upsert(catId, b.name, b.amount)
+            // Lines marked "(reserve)" become reserve budgets: unused money carries over to next month.
+            if (b.sourceRows.any { reserveWord.containsMatchIn(it) } && settings.get("budget.reserve.$id") == null) settings.put("budget.reserve.$id", thisMonth)
         }
         if (includeOverall && plan.total.signum() > 0) upsert(null, overallName, plan.total)
         ImportResult(created, updated, newCats)
