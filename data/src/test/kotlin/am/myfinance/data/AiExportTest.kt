@@ -33,5 +33,9 @@ class AiExportTest {
         assertThat(md).contains("-12,300 AMD")
         assertThat(md).doesNotContain("1234")
         assertThat(md).doesNotContain("Balance")
+        // A calendar month is compared with the previous calendar month, not "the 30 days before".
+        val dec = AiExportBuilder(e.db, stats, BudgetRepository(e.db, e.settings), TransactionQueryRepository(e.db))
+            .build(DateRange(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)))
+        assertThat(dec).contains("Previous period (01.11.2026 – 30.11.2026)")
     }
 }

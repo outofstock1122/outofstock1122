@@ -99,3 +99,6 @@ for the selected period — ready prompt, summary (tracked days, income/expenses
 includes today), categories with shares, groups, top merchants, months, confirmed recurring payments and the
 transaction table (optional notes). No card digits, notification texts or bank app names. Shared as a .md file via the
 share sheet (Claude / ChatGPT / Gemini apps) or copied to the clipboard.
+
+## 2026-12-04 — v1.3.1 (versionCode 22)
+AI export: a calendar month/year is compared with the previous calendar month/year (was "same number of days before", giving 31.10–30.11); warns when the previous period was only partly tracked; tracked-days line only when fewer than the period.

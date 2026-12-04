@@ -43,7 +43,8 @@ class AiExportBuilder @Inject constructor(
         fun pct(part: Long, whole: Long) = if (whole <= 0) "—" else BigDecimal(part * 100).divide(BigDecimal(whole), 1, RoundingMode.HALF_UP).toPlainString() + "%"
 
         val t = stats.totals(range)
-        val prev = stats.totals(range.previous())
+        val prevRange = previousOf(range)
+        val prev = stats.totals(prevRange)
         val cats = stats.byCategory(range).sortedByDescending { it.amountMinor }
         val groups = stats.byGroup(range).sortedByDescending { it.amountMinor }
         val merchants = stats.byMerchant(range, 20)
@@ -58,7 +59,8 @@ class AiExportBuilder @Inject constructor(
 
             appendLine("## " + tr("Summary"))
             appendLine("- " + tr("Currency: %1\$s", cur.code))
-            appendLine("- " + tr("Days tracked in this period: %1\$s of %2\$s (the app was installed / started tracking during the period or the period is not over)", t.trackedDays, range.days))
+            if (t.trackedDays < range.days) appendLine("- " + tr("Days tracked in this period: %1\$s of %2\$s (tracking started during the period or the period is not over yet)", t.trackedDays, range.days))
+            else appendLine("- " + tr("Days in period: %1\$s", range.days))
             appendLine("- " + tr("Expenses (net of refunds): %1\$s", money(t.expenseMinor)))
             if (t.refundsMinor != 0L) appendLine("- " + tr("Refunds: %1\$s", money(t.refundsMinor)))
             appendLine("- " + tr("Income: %1\$s", money(t.incomeMinor)))
@@ -66,7 +68,10 @@ class AiExportBuilder @Inject constructor(
             appendLine("- " + tr("Average spending per tracked day: %1\$s", money(t.averageDailyMinor)))
             appendLine("- " + tr("Transactions: %1\$s", t.transactionCount))
             if (t.unconvertedCount > 0) appendLine("- " + tr("Foreign-currency transactions without an exchange rate (not in totals): %1\$s", t.unconvertedCount))
-            if (prev.transactionCount > 0) appendLine("- " + tr("Previous period (%1\$s – %2\$s): expenses %3\$s, income %4\$s", df.format(range.previous().start), df.format(range.previous().endInclusive), money(prev.expenseMinor), money(prev.incomeMinor)))
+            if (prev.transactionCount > 0) {
+                appendLine("- " + tr("Previous period (%1\$s – %2\$s): expenses %3\$s, income %4\$s", df.format(prevRange.start), df.format(prevRange.endInclusive), money(prev.expenseMinor), money(prev.incomeMinor)))
+                if (prev.trackedDays < prevRange.days) appendLine("  - " + tr("Only %1\$s of %2\$s days of the previous period were tracked, so it is not a fair comparison.", prev.trackedDays, prevRange.days))
+            }
             appendLine()
 
             // Budgets describe the current month; show them when the period includes today.
@@ -129,6 +134,16 @@ class AiExportBuilder @Inject constructor(
                 appendLine()
             }
             appendLine("_" + tr("Generated %1\$s. Amounts in %2\$s unless stated. Duplicates under review and excluded transactions are marked and not counted.", df.format(LocalDate.now(rs.zoneId)), cur.code) + "_")
+        }
+    }
+
+    /** Whole calendar month → previous month; whole year → previous year; otherwise the same number of days before. */
+    private fun previousOf(range: DateRange): DateRange {
+        val s = range.start; val e = range.endInclusive
+        return when {
+            s.dayOfMonth == 1 && e == s.withDayOfMonth(s.lengthOfMonth()) -> s.minusMonths(1).let { DateRange(it, it.withDayOfMonth(it.lengthOfMonth())) }
+            s.dayOfYear == 1 && e == s.withDayOfYear(s.lengthOfYear()) -> DateRange(s.minusYears(1), e.minusYears(1).let { it.withDayOfYear(it.lengthOfYear()) })
+            else -> range.previous()
         }
     }
 
