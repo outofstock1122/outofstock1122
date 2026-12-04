@@ -1,6 +1,6 @@
 # Handoff — continuing MyFinance in a new session
 
-## State (v1.2.4, versionCode 20)
+## State (v1.3.0, versionCode 21)
 - Branch `claude/brave-newton-cyp9vz`. All tests pass (`./gradlew test`), debug + signed release APKs build.
 - Read first: README.md, docs/TECHNICAL.md, docs/FINANCIAL_RULES.md, docs/ACCEPTANCE.md, docs/DEVELOPMENT_LOG.md.
 - User: Galaxy S26 Ultra, One UI, Armenia (AMD, Asia/Yerevan). Speaks Russian; wants Armenian UI fully localized.

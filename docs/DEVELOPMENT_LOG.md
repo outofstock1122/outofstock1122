@@ -92,3 +92,10 @@ Evocabank SMS ("Code: N - payment at MERCHANT. Card ****1234. Amount: 13,300.00 
 delivers a message from a non-allowed sender whose NAME looks like a bank (same hint list as unmonitored apps; content
 is not read), the dashboard shows "messages from X are ignored — tap to read": it adds the sender to the app's allowed
 list and re-checks the notification shade so a payment still there is recorded.
+
+## 2026-12-04 — v1.3.0 (versionCode 21): export for AI analysis
+Analytics → ✨ (or Export menu → "Send to AI for analysis"): AiExportBuilder (data/export) writes one Markdown document
+for the selected period — ready prompt, summary (tracked days, income/expenses/net/avg), budgets (if the period
+includes today), categories with shares, groups, top merchants, months, confirmed recurring payments and the
+transaction table (optional notes). No card digits, notification texts or bank app names. Shared as a .md file via the
+share sheet (Claude / ChatGPT / Gemini apps) or copied to the clipboard.

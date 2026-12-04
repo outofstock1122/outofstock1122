@@ -39,6 +39,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,6 +49,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -97,7 +100,32 @@ data class Report(
 class AnalyticsViewModel @Inject constructor(
     private val stats: StatsRepository, private val db: AppDatabase, private val query: TransactionQueryRepository,
     @ApplicationContext private val ctx: android.content.Context,
+    private val aiExport: am.myfinance.data.export.AiExportBuilder,
 ) : BaseViewModel() {
+    /** Builds the AI-ready Markdown for the selected period and either shares it as a file or copies it. */
+    fun exportForAi(activity: android.content.Context, share: Boolean, transactions: Boolean, notes: Boolean) = act {
+        val range = report.value?.range ?: return@act
+        val text = aiExport.build(range, transactions, notes)
+        if (!share) {
+            ctx.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("MyFinance", text))
+            say(tr("Copied — paste it into the AI chat"))
+            return@act
+        }
+        val file = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val dir = java.io.File(ctx.cacheDir, "reports").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+            java.io.File(dir, "MyFinance-${range.start}_${range.endInclusive}.md").apply { writeText(text) }
+        }
+        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", file)
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+            putExtra(android.content.Intent.EXTRA_SUBJECT, file.name)
+            putExtra(android.content.Intent.EXTRA_TEXT, tr("Analyse my finances from the attached file."))
+            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        activity.startActivity(android.content.Intent.createChooser(send, tr("Send to AI")))
+    }
+
     val preset = MutableStateFlow(PeriodPreset.CURRENT_MONTH)
     val custom = MutableStateFlow<DateRange?>(null)
     val compare = MutableStateFlow(true)
@@ -158,6 +186,8 @@ fun AnalyticsScreen(nav: NavHostController, vm: AnalyticsViewModel = hiltViewMod
     val snack = remember { SnackbarHostState() }
     CollectMessages(vm, snack)
     var menu by remember { mutableStateOf(false) }
+    var aiDialog by remember { mutableStateOf(false) }
+    val activityCtx = androidx.compose.ui.platform.LocalContext.current
     val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { it?.let { u -> vm.export(u, false) } }
     val xlsxLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) { it?.let { u -> vm.export(u, true) } }
     val palette = FinanceTheme.colors.chart
@@ -166,10 +196,12 @@ fun AnalyticsScreen(nav: NavHostController, vm: AnalyticsViewModel = hiltViewMod
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection), snackbarHost = { SnackbarHost(snack) },
         topBar = {
             RootTopBar(stringResource(R.string.nav_analytics), scroll) {
+                IconButton(onClick = { aiDialog = true }) { Icon(Icons.Filled.AutoAwesome, tr("Send to AI for analysis")) }
                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.FileDownload, tr("Export")) }
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem({ Text(tr("Export Excel (.xlsx)")) }, { menu = false; xlsxLauncher.launch("MyFinance-report.xlsx") })
                     DropdownMenuItem({ Text(tr("Export CSV")) }, { menu = false; csvLauncher.launch("MyFinance-transactions.csv") })
+                    DropdownMenuItem({ Text(tr("Send to AI for analysis")) }, { menu = false; aiDialog = true })
                 }
             }
         },
@@ -292,10 +324,37 @@ fun AnalyticsScreen(nav: NavHostController, vm: AnalyticsViewModel = hiltViewMod
             item { Text(tr("All figures are computed from your stored transactions. Estimates (recurring predictions) are labelled as such."), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline) }
         }
     }
+    if (aiDialog) AiExportDialog(
+        period = r?.range?.let { "${rs.dateFormatter.format(it.start)} – ${rs.dateFormatter.format(it.endInclusive)}" } ?: "",
+        onShare = { tx, notes -> aiDialog = false; vm.exportForAi(activityCtx, true, tx, notes) },
+        onCopy = { tx, notes -> aiDialog = false; vm.exportForAi(activityCtx, false, tx, notes) },
+        onDismiss = { aiDialog = false },
+    )
 }
 
 fun delta(cur: Long, prev: Long): String = when {
     prev == 0L && cur == 0L -> tr("no change")
     prev == 0L -> tr("new")
     else -> { val pct = (cur - prev) * 100 / prev; tr("%1\$s%% vs prev.", (if (pct >= 0) "+" else "") + pct) }
+}
+
+@Composable
+private fun AiExportDialog(period: String, onShare: (Boolean, Boolean) -> Unit, onCopy: (Boolean, Boolean) -> Unit, onDismiss: () -> Unit) {
+    var tx by remember { mutableStateOf(true) }
+    var notes by remember { mutableStateOf(true) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Send to AI for analysis")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(tr("Period: %1\$s (change it with the period buttons on this screen).", period), style = MaterialTheme.typography.bodyMedium)
+                Text(tr("A text file with totals, budgets, categories, top merchants and your transactions, plus a ready request for the AI. Share it to Claude, ChatGPT or Gemini, or copy and paste it into the chat. Card numbers and bank notification texts are never included."), style = MaterialTheme.typography.bodySmall)
+                Row(verticalAlignment = Alignment.CenterVertically) { androidx.compose.material3.Checkbox(tx, { tx = it }); Text(tr("Include the list of transactions"), style = MaterialTheme.typography.bodyMedium) }
+                Row(verticalAlignment = Alignment.CenterVertically) { androidx.compose.material3.Checkbox(notes && tx, { notes = it }, enabled = tx); Text(tr("Include my notes"), style = MaterialTheme.typography.bodyMedium) }
+                Text(tr("The file leaves the phone only when you send it, and then follows the privacy rules of the app you send it to."), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { TextButton(onClick = { onShare(tx, notes && tx) }) { Text(tr("Share file")) } },
+        dismissButton = { TextButton(onClick = { onCopy(tx, notes && tx) }) { Text(tr("Copy text")) } },
+    )
 }
